@@ -48,6 +48,17 @@ const cats = [
     ...['Ajo en polvo Condimensa 23 g', 'Anís español Condimensa 12 g', 'Bicarbonato Condimensa 10 g', 'Canela molida Condimensa 12 g', 'Canela en rama 4 g', 'Clavo de olor Condimensa 6 g', 'Orégano Condimensa 8 g'].map(n => P(n, { grupo: 'Condimentos' })),
   ]),
 ];
+// Fotos (Pexels, licencia libre) por nombre de producto
+const FOTOS = {
+  'Pan de jamón tradicional': 'pan-jamon-tradicional', 'Pan de jamón especial': 'pan-jamon-especial', 'Pan de jamón mediano': 'pan-jamon-mediano', 'Pan de jamón pequeño': 'pan-jamon-pequeno', 'Rollitos de pan de jamón': 'rollitos',
+  'Pan francés': 'pan-frances', 'Pan andino': 'pan-andino', 'Canilla': 'canilla', 'Campesino': 'campesino',
+  'Donas': 'donas', 'Golfeados': 'golfeados', 'Cacho de chocolate (hojaldre)': 'cacho-chocolate', 'Pan de chocolate relleno': 'pan-chocolate', 'Hojaldre': 'hojaldre',
+  'Cachitos de jamón y queso': 'cachitos', 'Enrollado de jamón y queso': 'enrollado', 'Pan de queso': 'pan-queso', 'Tequeños x25': 'tequenos',
+  'Porción de torta': 'torta', 'Galleta surtida': 'galletas', 'Milhojas individual': 'milhojas', 'Torta de quesillo individual': 'quesillo',
+  'Americano': 'americano', 'Espresso': 'espresso', 'Capuccino': 'capuccino', 'Mocaccino': 'mocaccino', 'Latte de vainilla': 'latte', 'Marrón': 'marron', 'Café con leche': 'cafe-leche',
+  'Hamburguesa sencilla': 'hamburguesa', 'Hamburguesa doble': 'hamburguesa-doble', 'Club house': 'clubhouse', 'Hot dog sencillo': 'hotdog', 'Hot dog doble': 'hotdog-doble',
+};
+for (const c of cats) for (const p of c.items) { const f = FOTOS[p.nombre]; p.foto = f ? `img/${f}.jpg` : ''; p.destacado = !!f; }
 let n = 0;
 const categorias = cats.map((c, i) => ({ id: c.id, nombre: c.nombre, nota: c.nota || '', orden: (i + 1) * 10, visible: true }));
 const productos = cats.flatMap(c => c.items.map((p, i) => ({

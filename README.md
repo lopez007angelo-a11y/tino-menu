@@ -28,3 +28,8 @@ Edita `whatsapp` y `telefonoVisible` en `js/config.js`.
 ## Volver a generar los productos iniciales
 
 La lista original está en `tools/productos.js`. Para regenerar `data/menu.json` y `supabase/setup.sql`, ejecuta `node tools/productos.js`.
+
+## Fotos y animaciones
+
+- Las fotos de productos vienen de [Pexels](https://www.pexels.com/es-es/), de uso libre incluso comercial. Desde el panel se pueden cambiar por fotos propias cuando quieran.
+- Las capas de la hamburguesa triple y del club house (`img/capas/`) se recortaron de los afiches de Tino. La sección aparece si existen productos con esos nombres exactos.

@@ -21,6 +21,24 @@
   $('telPie').textContent = cfg.telefonoVisible; $('telHoja').textContent = cfg.telefonoVisible;
   if (!S.live) $('demo').classList.remove('hide');
 
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---- Tino con la bandeja ----
+  const FRASES = ['¡Recién horneado!', '¡Prueba el pan de jamón!', '¿Un cafecito?', '¡Buen provecho!'];
+  let fi = 0, bt;
+  function decir() {
+    const b = $('burbuja'); b.textContent = FRASES[fi++ % FRASES.length]; b.classList.add('on');
+    clearTimeout(bt); bt = setTimeout(() => b.classList.remove('on'), 2000);
+  }
+  $('tino').addEventListener('click', () => {
+    decir();
+    if (quieto) return;
+    document.querySelectorAll('#tino .pan').forEach((p, i) => p.animate([
+      { transform: 'none' }, { transform: 'translateY(-22px) rotate(-8deg)', offset: .4 }, { transform: 'scale(1.1, .86)', offset: .75 }, { transform: 'none' }
+    ], { duration: 620, delay: i * 70, easing: 'ease-out' }));
+  });
+  setTimeout(decir, quieto ? 300 : 2300);
+
   let tt;
   function toast(m) { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 1800); }
 
@@ -29,11 +47,11 @@
   const catOf = p => data.categorias.find(c => c.id === p.categoria);
 
   // ---- piezas ----
-  function control(p) {
+  function control(p, largo) {
     if (!p.disponible) return '<span class="consultar">Agotado</span>';
     const n = cart[p.id] || 0;
     return n ? `<span class="paso"><button type="button" data-menos="${esc(p.id)}" aria-label="Uno menos de ${esc(p.nombre)}">−</button><span>${n}</span><button type="button" class="mas" data-add="${esc(p.id)}" aria-label="Uno más de ${esc(p.nombre)}">+</button></span>`
-      : `<button type="button" class="agregar${p.precio === null ? '' : ' solo'}" data-add="${esc(p.id)}" aria-label="Agregar ${esc(p.nombre)}">${p.precio === null ? '+ Agregar' : '+'}</button>`;
+      : `<button type="button" class="agregar${p.precio === null ? '' : ' solo'}" data-add="${esc(p.id)}" aria-label="Agregar ${esc(p.nombre)}">${p.precio === null || largo ? '+ Agregar' : '+'}</button>`;
   }
   const precio = p => p.precio === null ? '' : `<span class="precio">${esc(S.money(p.precio))}</span>`;
 
@@ -71,6 +89,96 @@
     </section>`;
   }
 
+  // ---- Productos estrella por capas (como en los afiches de Tino) ----
+  // capas: [desde, hasta, etiqueta, lado] en píxeles de la imagen recortada (img/capas/<img>-N.webp)
+  const ESTRELLAS = [
+    { nombre: 'Hamburguesa triple', pre: 'Nuestra', titulo: 'Hamburguesa', post: 'triple', img: 'burger', w: 420, h: 1105, ancho: 46, k: .42,
+      capas: [[0, 131], [131, 232, 'Cebolla caramelizada', 'L'], [232, 392, 'Tomate y lechuga', 'R'], [392, 505, 'Queso cheddar y carne', 'L'], [505, 619, 'Pollo', 'R'], [619, 715, 'Jamón', 'L'], [715, 819, 'Huevo frito', 'R'], [819, 941, 'Chuleta', 'L'], [941, 1105, 'Salsas', 'R']] },
+    { nombre: 'Club house', pre: 'Nuestro', titulo: 'Club house', post: 'completo', img: 'club', w: 600, h: 952, ancho: 58, k: .36,
+      capas: [[0, 72], [72, 143, 'Jamón y queso', 'L'], [143, 239, 'Tomate y lechuga', 'R'], [239, 334], [334, 430, 'Pollo a la plancha y salsas', 'R'], [430, 525, 'Huevo frito', 'L'], [525, 605], [605, 780, 'Jamón, queso y salsas', 'R'], [780, 952, 'Papas fritas', 'L']] },
+  ];
+  let est = 0, estKey = '', estVisto = false, estT = [];
+  {
+    const pts = []; for (let i = 0; i <= 28; i++) pts.push(`${(100 - i * 100 / 28).toFixed(2)}% calc(100% - ${(i % 2 ? 6 + Math.random() * 10 : Math.random() * 5).toFixed(1)}px)`);
+    $('estrella').style.setProperty('--rasgado', `polygon(0 0, 100% 0, ${pts.join(', ')})`);
+  }
+  const estrellas = () => ESTRELLAS.map(e => ({ e, p: data.productos.find(p => p.visible && norm(p.nombre) === norm(e.nombre)) }))
+    .filter(x => x.p && cats().some(c => c.id === x.p.categoria) && (!cat || x.p.categoria === cat));
+
+  function renderEstrella(mostrar) {
+    const box = $('estrella'), lista = mostrar ? estrellas() : [];
+    box.classList.toggle('hide', !lista.length);
+    if (!lista.length) { estKey = ''; return; }
+    if (est >= lista.length) est = 0;
+    const { e, p } = lista[est], c = catOf(p), n = e.capas.length;
+    const key = JSON.stringify([est, lista.map(x => x.p.nombre), p.precio, p.descripcion, p.disponible, c?.nota]);
+    if (key === estKey) return;
+    estKey = key;
+    let k = 0;
+    box.style.setProperty('--ancho', e.ancho + '%');
+    box.innerHTML = `<div class="est-papel"><span class="pre">${e.pre}</span><h2>${esc(e.titulo)}</h2><span class="post">${e.post}</span></div>
+      ${lista.length > 1 ? `<div class="est-tabs" role="tablist" aria-label="Productos estrella">${lista.map((x, i) => `<button type="button" data-est="${i}" class="${i === est ? 'on' : ''}" role="tab" aria-selected="${i === est}">${esc(x.p.nombre)}</button>`).join('')}</div>` : ''}
+      <div class="escena" id="escena" role="img" aria-label="${esc(p.nombre)} por capas: ${esc(e.capas.filter(x => x[2]).map(x => x[2]).join(', '))}">
+        <div class="pila oculto armado" id="pila" style="aspect-ratio:${e.w}/${e.h}">${e.capas.map(([y0, y1], i) => {
+          const centro = (y0 + y1) / 2 / e.h, arm = ((.5 - centro) * e.k * e.h / (y1 - y0) * 100).toFixed(1);
+          return `<div class="capa" style="top:${(y0 / e.h * 100).toFixed(3)}%;height:${((y1 - y0) / e.h * 100).toFixed(3)}%;z-index:${n - i};--arm:${arm}%;--dd:${(n - 1 - i) * 110}ms;--fd:${(i * -.42).toFixed(2)}s"><img src="img/capas/${e.img}-${i + 1}.webp" alt=""></div>`;
+        }).join('')}</div>
+        ${e.capas.map(([y0, y1, t, lado]) => t ? `<div class="etq ${lado}" style="top:${((y0 + y1) / 2 / e.h * 100).toFixed(2)}%;--ed:${k++ * 140}ms"><span>${esc(t)}</span><svg viewBox="0 0 40 18" aria-hidden="true"><path d="M2 3c12-1 25 2 34 11M36 14l-8-1.5M36 14l-1.5-8"/></svg></div>` : '').join('')}
+      </div>
+      <div class="est-pie">${c?.nota ? `<span class="nota">${esc(c.nota)}</span>` : ''}${p.descripcion ? `<p>${esc(p.descripcion)}</p>` : ''}
+        <div class="est-fila">${precio(p) || '<span></span>'}<div class="est-btns"><button type="button" class="est-armar" id="estArmar">Ver armada</button><span data-ctl="${esc(p.id)}" data-largo>${control(p, true)}</span></div></div>
+      </div>`;
+    if (estVisto || quieto) animarEstrella();
+  }
+  function animarEstrella() {
+    estT.forEach(clearTimeout); estT = [];
+    const pila = $('pila'), escena = $('escena'); if (!pila) return;
+    const n = pila.children.length;
+    if (quieto) { pila.classList.remove('oculto', 'armado'); escena.classList.add('etiquetas'); return; }
+    pila.className = 'pila oculto armado'; escena.classList.remove('etiquetas');
+    void pila.offsetWidth;
+    pila.classList.add('cae'); pila.classList.remove('oculto');
+    estT.push(setTimeout(() => pila.classList.remove('cae', 'armado'), n * 110 + 850));
+    estT.push(setTimeout(() => { escena.classList.add('etiquetas'); pila.classList.add('listo'); }, n * 110 + 1350));
+    const b = $('estArmar'); if (b) b.textContent = 'Ver armada';
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(es => { if (es[0].isIntersecting && !estVisto) { estVisto = true; animarEstrella(); } }, { threshold: .3 }).observe($('estrella'));
+  } else estVisto = true;
+
+  // ---- Aparición de productos al hacer scroll ----
+  const io = !quieto && 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => {
+    if (!en.isIntersecting) return;
+    const el = en.target; io.unobserve(el); el.classList.add('vis');
+    setTimeout(() => el.classList.remove('rv', 'vis'), 1300);
+  }), { rootMargin: '0px 0px -6% 0px' }) : null;
+  function revelar(root) {
+    if (!io) return;
+    let i = 0;
+    root.querySelectorAll('.card, .filas li, .sec-t').forEach(el => { el.classList.add('rv'); el.style.setProperty('--d', (i++ % 4) * 70 + 'ms'); io.observe(el); });
+  }
+
+  // ---- Producto que vuela al pedido ----
+  function rebote() {
+    if (quieto) return;
+    $('barra').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.05)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' });
+    $('bN').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.4)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'ease-out' });
+  }
+  function volar(p, r) {
+    if (quieto || !r.width) return rebote();
+    const bar = $('bN').getBoundingClientRect(), d = document.createElement('div'), src = S.safeSrc(p.foto);
+    d.className = 'vuela';
+    if (src) d.style.backgroundImage = `url("${src.replace(/["\\\n]/g, '')}")`;
+    const x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, dx = bar.left + bar.width / 2 - x0, dy = bar.top + bar.height / 2 - y0;
+    d.style.left = x0 + 'px'; d.style.top = y0 + 'px';
+    document.body.appendChild(d);
+    d.animate([
+      { transform: 'translate(0, 0) scale(.4)', opacity: .7 },
+      { transform: `translate(${dx * .45}px, ${Math.min(dy * .45, 0) - 90}px) scale(1.15)`, opacity: 1, offset: .45 },
+      { transform: `translate(${dx}px, ${dy}px) scale(.3)`, opacity: .9 }
+    ], { duration: 720, easing: 'cubic-bezier(.45, 0, .55, 1)' }).onfinish = () => { d.remove(); rebote(); };
+  }
+
   function render() {
     const cs = cats();
     if (cat && !cs.some(c => c.id === cat)) cat = '';
@@ -84,22 +192,26 @@
       $('oferta').dataset.ver = top.id;
       $('oferta').innerHTML = `<div><span class="et">${esc(catOf(top)?.nota || 'Especialidad de la casa')}</span><h2>${esc(top.nombre)}</h2>
         <p>${top.precio !== null ? 'Desde ' + esc(S.money(top.precio)) : 'Recién horneado en Tino'}</p><span class="ver">Pedir ahora</span></div>
-        <img src="${esc(S.safeSrc(top.foto))}" alt="${esc(top.nombre)}"><span class="mano">¡del horno!</span>`;
+        <span class="ofoto"><img src="${esc(S.safeSrc(top.foto))}" alt="${esc(top.nombre)}"></span><span class="mano">¡del horno!</span>`;
     }
 
     const q = norm(query.trim());
     if (q) {
       const hits = data.productos.filter(p => p.visible && cs.some(c => c.id === p.categoria) && norm(p.nombre + ' ' + p.descripcion + ' ' + p.grupo).includes(q));
+      renderEstrella(false);
       $('menu').innerHTML = hits.length ? cs.map(c => ({ c, items: hits.filter(p => p.categoria === c.id) })).filter(x => x.items.length).map(x => seccion(x.c, x.items, false)).join('')
         : `<p class="vacio">No encontramos “${esc(query)}”. Prueba con otra palabra.</p>`;
+      revelar($('menu'));
       return;
     }
     const lista = cat ? cs.filter(c => c.id === cat) : cs;
+    renderEstrella(true);
     $('menu').innerHTML = lista.map(c => seccion(c, data.productos.filter(p => p.visible && p.categoria === c.id), !cat)).join('') || '<p class="vacio">El menú está vacío por ahora.</p>';
+    revelar($('menu'));
   }
 
   function refreshControls() {
-    document.querySelectorAll('[data-ctl]').forEach(el => { const p = byId(el.dataset.ctl); if (p) el.innerHTML = control(p); });
+    document.querySelectorAll('[data-ctl]').forEach(el => { const p = byId(el.dataset.ctl); if (p) el.innerHTML = control(p, el.hasAttribute('data-largo')); });
   }
 
   // ---- pedido ----
@@ -159,12 +271,29 @@
   }
   $('detMenos').addEventListener('click', () => { detN = Math.max(1, detN - 1); pintarDet(); });
   $('detMas').addEventListener('click', () => { detN = Math.min(99, detN + 1); pintarDet(); });
-  $('detAdd').addEventListener('click', () => { const p = byId(detId); if (!p || !p.disponible) return; cart[p.id] = (cart[p.id] || 0) + detN; updateCart(); $('dDet').close(); toast(`${p.nombre} agregado`); });
+  $('detAdd').addEventListener('click', () => { const p = byId(detId); if (!p || !p.disponible) return; cart[p.id] = (cart[p.id] || 0) + detN; updateCart(); $('dDet').close(); toast(`${p.nombre} agregado`); rebote(); });
 
   // ---- eventos ----
   document.addEventListener('click', e => {
     const a = e.target.closest('[data-add]'), m = e.target.closest('[data-menos]'), c = e.target.closest('[data-cat]'), v = e.target.closest('[data-ver]');
-    if (a) { const p = byId(a.dataset.add); if (p && p.disponible) { cart[p.id] = (cart[p.id] || 0) + 1; updateCart(); } return; }
+    if (a) {
+      const p = byId(a.dataset.add);
+      if (p && p.disponible) {
+        const r = a.getBoundingClientRect(), nuevo = !cart[p.id];
+        cart[p.id] = (cart[p.id] || 0) + 1; updateCart();
+        if (!quieto) document.querySelectorAll(`[data-ctl="${CSS.escape(p.id)}"] .paso`).forEach(el => el.classList.add('pop'));
+        if (a.closest('dialog')) rebote(); else if (nuevo || a.closest('.estrella')) volar(p, r); else rebote();
+      }
+      return;
+    }
+    const t = e.target.closest('[data-est]');
+    if (t) { est = +t.dataset.est; estKey = ''; renderEstrella(true); animarEstrella(); return; }
+    if (e.target.closest('#estArmar')) {
+      const pila = $('pila'), arm = !pila.classList.contains('armado');
+      pila.classList.remove('cae'); pila.classList.toggle('armado', arm); $('escena').classList.toggle('etiquetas', !arm);
+      e.target.closest('#estArmar').textContent = arm ? 'Ver por capas' : 'Ver armada';
+      return;
+    }
     if (m) { cart[m.dataset.menos] = (cart[m.dataset.menos] || 0) - 1; updateCart(); return; }
     if (c) {
       cat = c.dataset.cat; try { sessionStorage.setItem(CAT_KEY, cat); } catch { }
