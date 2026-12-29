@@ -1,0 +1,68 @@
+// Fuente de los productos iniciales (de "lista de productos.pdf").
+// Ejecuta: node tools/productos.js  -> genera data/menu.json y supabase/setup.sql
+const fs = require('fs'), path = require('path');
+const C = (id, nombre, nota, items) => ({ id, nombre, nota, items });
+const P = (nombre, o = {}) => ({ nombre, ...o });
+const cats = [
+  C('pan-de-jamon', 'Pan de jamón', 'La especialidad de la casa', [
+    P('Pan de jamón tradicional', { foto: 'img/pan-jamon-hero.jpg', destacado: true }),
+    P('Pan de jamón especial', { foto: 'img/pan-jamon-cortado.jpg', destacado: true }),
+    P('Pan de jamón mediano', { foto: 'img/pan-jamon-fila.jpg', destacado: true }),
+    P('Pan de jamón pequeño', { foto: 'img/pan-jamon-peq.jpg', destacado: true }),
+    P('Rollitos de pan de jamón', { foto: 'img/rollitos.jpg', destacado: true }),
+  ]),
+  C('panaderia', 'Panadería', 'Recién horneado', [
+    ...['Pan francés|img/frances.jpg', 'Pan andino|img/andino.jpg'].map(s => { const [n, f] = s.split('|'); return P(n, { grupo: 'Panes de sal', foto: f, destacado: true }); }),
+    ...['Francés x6', 'Andino x2', 'Acema', 'Campesino', 'Canilla', 'Sobado', 'Pan x3', 'Pan oferta x10', 'Pan surtido', 'Surtido x6', 'Pan de hamburguesa', 'Pan de hot dog'].map(n => P(n, { grupo: 'Panes de sal' })),
+    P('Donas', { grupo: 'Panes dulces', foto: 'img/donas.jpg', destacado: true }),
+    ...['Pan de guayaba', 'Andino de guayaba', 'Pan de coco', 'Pan de frutas', 'Pan de arequipe', 'Pan de chocolate (masa)', 'Pan de chocolate relleno', 'Pan piñita', 'Trenza dulce', 'Golfeados', 'Bombas', 'Empanada dulce de mermelada', 'Palmeritas', 'Fagot de manzana', 'Fagot de guayaba', 'Canolo de hojaldre', 'Cacho de chocolate (hojaldre)', 'Hojaldre'].map(n => P(n, { grupo: 'Panes dulces' })),
+    P('Cachitos de jamón y queso', { grupo: 'Salados', foto: 'img/cachitos.jpg', destacado: true }),
+    ...['Enrollado de jamón y queso', 'Enrollados / cachitos', 'Pan de queso', 'Tequeños x25'].map(n => P(n, { grupo: 'Salados' })),
+  ]),
+  C('pasteleria', 'Pastelería', '', [
+    P('Porción de torta', { foto: 'img/torta.jpg', destacado: true }),
+    P('Galleta surtida', { foto: 'img/galletas.jpg', destacado: true }),
+    ...['Milhojas individual', 'Torta de piña individual', 'Torta de quesillo individual', 'Natilla'].map(n => P(n)),
+  ]),
+  C('cafeteria', 'Cafetería', '', ['Americano', 'Espresso', 'Capuccino', 'Mocaccino', 'Latte de vainilla', 'Marrón', 'Café con leche'].map(n => P(n))),
+  C('comida-rapida', 'Comida rápida', 'Menú nocturno · de jueves a domingo', [
+    P('Hamburguesa sencilla', { precio: 4, foto: 'img/hamburguesa.jpg', destacado: true, descripcion: 'Una carne, tomate, cebolla, lechuga, jamón, queso, huevo y salsas.' }),
+    P('Hamburguesa doble', { precio: 6, descripcion: 'Dos carnes, tomate, cebolla, lechuga, jamón, queso, huevo, salsas y papas fritas.' }),
+    P('Hamburguesa triple', { precio: 8, descripcion: 'Tres carnes, tomate, cebolla, lechuga, jamón, queso, huevo, salsas y papas fritas.' }),
+    P('Club house', { precio: 8, foto: 'img/clubhouse.jpg', destacado: true, descripcion: 'Tres pisos: jamón y queso; pollo a la plancha y huevo; tomate, lechuga, jamón y queso. Con papas fritas.' }),
+    P('Hot dog sencillo', { precio: 1.5, foto: 'img/hotdog.jpg', destacado: true, descripcion: 'Salchicha, salsas, ensalada, papas de perro y queso rallado.' }),
+    P('Hot dog doble', { precio: 2, descripcion: 'Doble salchicha, salsas, ensalada, papas de perro y queso rallado.' }),
+    P('Ingrediente adicional', { precio: 1 }),
+  ]),
+  C('bebidas', 'Bebidas', '', [
+    ...['Coca-Cola 300 ml', 'Coca-Cola desechable 300 ml', 'Coca-Cola Zero 250 ml', 'Coca-Cola 1 L', 'Coca-Cola 1,35 L', 'Coca-Cola retornable 2 L', 'Fanta 300 ml', 'Fanta 1,35 L', 'Big Cola 300 ml', 'Big Cola 1,2 L', 'Fox caramel 400 ml', 'Fox caramel 2 L', 'Cifrut 1 L'].map(n => P(n, { grupo: 'Gaseosas' })),
+    ...['Agua Cielo 625 ml', 'Agua Cielo 1,2 L', 'Agua Dasani', 'Jugo de naranja Del Valle 1 L', 'Jugo de durazno Del Valle 1 L', 'Nutri Malta 330 ml', 'Nutri Malta 550 ml'].map(n => P(n, { grupo: 'Aguas, jugos y maltas' })),
+    ...['Leche Toni chocolate 135 ml', 'Leche Toni chocolate 200 ml', 'Leche Toni frutilla 135 ml', 'Leche Toni frutilla 200 ml', 'Cafelato capuchino 250 ml', 'Cafelato moca 250 ml'].map(n => P(n, { grupo: 'Lácteos' })),
+    ...['Cerveza Budweiser 269 ml', 'Cerveza Club lata 269 ml', 'Cerveza Corona 269 ml', 'Anís Cartujo 1 L'].map(n => P(n, { grupo: 'Cervezas y licores' })),
+  ]),
+  C('snacks', 'Snacks y golosinas', '', ['Doritos 43 g', 'Doritos 77 g', 'De Todito natural 55 g', 'De Todito queso 55 g', 'Cheese Tris 47 g', 'Cheese Tris 107 g', 'Cheddar Kiosco 75 g', 'Crokitos 10 g', 'Kachitos natural', 'Kachitos picantes 60 g', 'Ducales 120 g', 'Gansito surtido 27 g', 'Gelatoni 120 g', 'Gelatoni 190 g'].map(n => P(n))),
+  C('despensa', 'Despensa', 'Para llevar a casa', [
+    ...['Huevos x unidad', 'Huevos x6', 'Huevos cubeta', 'Harina P.A.N.', 'Almidón de yuca', 'Fósforos El Sol x40', 'Caroreña'].map(n => P(n, { grupo: 'Básicos' })),
+    ...['Leche Vita entera 450 ml', 'Leche Vita entera 1 L', 'Leche Vita semidescremada 1 L', 'Leche Vita descremada 1 L', 'Leche Vita chocolatada 900 ml', 'Mantequilla Bonella 190 g', 'Mantequilla Regia 125 g', 'Mantequilla Regia 220 g', 'Jamonada 160 g', 'Mortadela tradicional 160 g', 'Mozzarella laminada', 'Mix sanduchero', 'Atún De Gusto 140 g'].map(n => P(n, { grupo: 'Lácteos y embutidos' })),
+    ...['Café Buen Día 8 g', 'Café Buen Día 20 g', 'Café Minerva 7 g', 'Café Minerva 20 g', 'Café Minerva 70 g', 'Nescafé 10 g', 'Nescafé 20 g', 'Café Oro 8 g', 'Café Oro 15 g', 'Café Sello Rojo 50 g', 'Café Sello Rojo 125 g', 'Colcafé 8 g', "Café D'Gusto", 'Cocoa La Universal 115 g', 'Chocolisto 15 g', 'Chocolisto 90 g'].map(n => P(n, { grupo: 'Café y chocolate' })),
+    ...['Ajo en polvo Condimensa 23 g', 'Anís español Condimensa 12 g', 'Bicarbonato Condimensa 10 g', 'Canela molida Condimensa 12 g', 'Canela en rama 4 g', 'Clavo de olor Condimensa 6 g', 'Orégano Condimensa 8 g'].map(n => P(n, { grupo: 'Condimentos' })),
+  ]),
+];
+let n = 0;
+const categorias = cats.map((c, i) => ({ id: c.id, nombre: c.nombre, nota: c.nota || '', orden: (i + 1) * 10, visible: true }));
+const productos = cats.flatMap(c => c.items.map((p, i) => ({
+  id: 'p' + String(++n).padStart(3, '0'), categoria: c.id, grupo: p.grupo || '', nombre: p.nombre,
+  descripcion: p.descripcion || '', precio: p.precio ?? null, foto: p.foto || '',
+  destacado: !!p.destacado, disponible: true, visible: true, orden: (i + 1) * 10,
+})));
+const root = path.join(__dirname, '..');
+fs.writeFileSync(path.join(root, 'data/menu.json'), JSON.stringify({ categorias, productos }, null, 1));
+const q = v => v === null || v === undefined || v === '' ? 'null' : typeof v === 'number' || typeof v === 'boolean' ? String(v) : `'${String(v).replace(/'/g, "''")}'`;
+const sql = fs.readFileSync(path.join(__dirname, 'setup-base.sql'), 'utf8')
+  + '\n-- Productos iniciales (de la lista de productos)\n'
+  + 'insert into public.tino_categorias (id, nombre, nota, orden, visible) values\n'
+  + categorias.map(c => `(${[c.id, c.nombre, c.nota, c.orden, c.visible].map(q).join(', ')})`).join(',\n') + '\non conflict (id) do nothing;\n\n'
+  + 'insert into public.tino_productos (id, categoria, grupo, nombre, descripcion, precio, foto, destacado, disponible, visible, orden) values\n'
+  + productos.map(p => `(${[p.id, p.categoria, p.grupo, p.nombre, p.descripcion, p.precio, p.foto, p.destacado, p.disponible, p.visible, p.orden].map(q).join(', ')})`).join(',\n') + '\non conflict (id) do nothing;\n';
+fs.writeFileSync(path.join(root, 'supabase/setup.sql'), sql);
+console.log(categorias.length, 'categorías,', productos.length, 'productos');

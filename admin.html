@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editar menú · Panadería Tino</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#4E6147">
+<link rel="icon" href="img/logo-verde.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat+Brush&family=League+Spartan:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tino.css">
+<style>
+header { background: var(--verde); color: #fff; clip-path: var(--torn-b); padding: 16px 16px 26px; }
+.h-in { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.h-in img { width: 96px; }
+.h-in h1 { margin: 0; flex: 1; font: 400 clamp(32px, 7vw, 46px)/1 var(--titulo); color: var(--amarillo); letter-spacing: .02em; }
+.h-in .btn.claro { color: #fff; border-color: rgba(255,255,255,.6); }
+main { max-width: 1100px; margin: 0 auto; padding: 14px 16px 120px; }
+.demo { background: var(--amarillo); border-radius: 12px; padding: 12px 14px; margin: 6px 0 14px; font-size: 14.5px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
+.demo button { min-height: 40px; }
+.barra-h { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); margin: 8px 0 16px; }
+@media (min-width: 760px) { .barra-h { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto; align-items: center; } }
+.campo { width: 100%; min-height: 44px; border: 1.5px solid rgba(78,97,71,.4); border-radius: 12px; padding: 10px 12px; font-size: 16px; background: #fff; }
+textarea.campo { resize: vertical; }
+.chk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; }
+.chk input { width: 20px; height: 20px; accent-color: var(--verde); }
+.resumen { color: var(--gris); font-size: 14px; margin: 0 0 6px; }
+
+.cat-t { display: flex; align-items: center; gap: 12px; margin: 28px 0 8px; }
+.cat-t h2 { margin: 0; padding: 8px 18px 4px; background: var(--salvia); color: var(--crema); font: 400 32px/1 var(--titulo); clip-path: var(--torn); }
+.cat-t span { color: var(--gris); font-size: 14px; }
+.tabla { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tabla li {
+  display: grid; grid-template-columns: 56px minmax(0, 1fr) 108px; gap: 6px 12px; align-items: center;
+  background: var(--papel); border-radius: 14px; padding: 8px 10px; box-shadow: 0 1px 0 rgba(78,97,71,.2);
+}
+.tabla li.oculto { opacity: .55; }
+.mini { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: var(--salvia-claro); display: grid; place-items: center; color: #fff; font: 400 22px/1 var(--titulo); }
+.nom b { display: block; font-weight: 800; line-height: 1.2; }
+.nom small { color: var(--gris); }
+.precio-in { position: relative; }
+.precio-in span { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--gris); font-weight: 700; }
+.precio-in input { padding-left: 24px; text-align: right; font-weight: 800; }
+.precio-in input.vacio { border-style: dashed; border-color: var(--mostaza); background: #fffaf0; }
+.acc { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: flex-end; }
+@media (min-width: 760px) {
+  .tabla li { grid-template-columns: 56px minmax(0, 1fr) 120px auto; }
+  .acc { grid-column: auto; }
+}
+.acc .chk { font-size: 14px; min-height: 40px; }
+.acc .btn { min-height: 40px; padding: 0 14px; }
+
+dialog { border: 0; padding: 0; border-radius: 20px; width: min(640px, calc(100% - 20px)); max-height: 92vh; background: var(--papel); color: var(--tinta); }
+dialog::backdrop { background: rgba(29,33,27,.55); }
+.hoja { position: relative; padding: 20px 18px 22px; display: grid; gap: 14px; }
+.hoja h2 { margin: 0; font: 400 38px/1 var(--titulo); color: var(--verde); }
+.cerrar { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; font-size: 26px; color: var(--verde); }
+label.f { display: grid; gap: 4px; font-weight: 700; font-size: 14px; }
+.dos { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.foto-box { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; align-items: center; }
+.foto-box .prev { width: 120px; height: 120px; border-radius: 14px; object-fit: cover; background: var(--salvia-claro); }
+.foto-box .bts { display: flex; flex-wrap: wrap; gap: 8px; }
+.subir { position: relative; overflow: hidden; }
+.subir input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.opciones { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.pie-d { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-top: 4px; }
+.pie-d .der { display: flex; gap: 10px; margin-left: auto; }
+.ayuda { margin: -8px 0 0; font-size: 13px; color: var(--gris); }
+
+.cats { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.cats li { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: 8px; background: #fff; border-radius: 14px; padding: 10px; border: 1.5px solid rgba(78,97,71,.2); }
+.cats li .full { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
+
+.login { max-width: 420px; margin: 40px auto; background: var(--papel); border-radius: 20px; padding: 24px 20px; display: grid; gap: 14px; box-shadow: 0 8px 30px rgba(78,97,71,.15); }
+.login h2 { margin: 0; font: 400 40px/1 var(--titulo); color: var(--verde); }
+.error { color: #b3261e; font-weight: 600; margin: 0; }
+
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(120px); z-index: 50; background: var(--tinta); color: #fff; padding: 12px 18px; border-radius: 999px; font-weight: 700; transition: transform .25s; max-width: calc(100% - 24px); text-align: center; }
+.toast.on { transform: translateX(-50%) translateY(0); }
+.toast.mal { background: #b3261e; }
+.flotante { position: fixed; right: 16px; bottom: 16px; z-index: 20; box-shadow: 0 10px 26px rgba(29,33,27,.3); min-height: 52px; font-size: 17px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="h-in">
+    <img src="img/logo-blanco.png" alt="Tino" width="96" height="52">
+    <h1>Panel del menú</h1>
+    <a class="btn claro" href="index.html" target="_blank" rel="noopener">Ver menú</a>
+    <button class="btn claro hide" id="salir" type="button">Salir</button>
+  </div>
+</header>
+
+<main>
+  <section class="login hide" id="login">
+    <h2>Entrar</h2>
+    <p style="margin:0">Solo para el equipo de Tino.</p>
+    <form id="loginF" class="hoja" style="padding:0">
+      <label class="f">Correo<input class="campo" id="email" type="email" autocomplete="username" required></label>
+      <label class="f">Contraseña<input class="campo" id="pass" type="password" autocomplete="current-password" required></label>
+      <p class="error hide" id="loginErr"></p>
+      <button class="btn" type="submit">Entrar</button>
+    </form>
+  </section>
+
+  <section id="panel" class="hide">
+    <div class="demo hide" id="demo">
+      <span><b>Modo demostración.</b> Los cambios se guardan solo en este navegador hasta conectar la base de datos.</span>
+      <button class="btn claro" type="button" id="reset">Volver al menú original</button>
+    </div>
+    <div class="barra-h">
+      <input class="campo" id="q" type="search" placeholder="Buscar producto…" aria-label="Buscar producto">
+      <select class="campo" id="fcat" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option></select>
+      <label class="chk"><input type="checkbox" id="sinPrecio"> Solo sin precio</label>
+      <button class="btn claro" type="button" id="verCats">Categorías</button>
+    </div>
+    <p class="resumen" id="resumen"></p>
+    <div id="lista"></div>
+  </section>
+</main>
+
+<button class="btn mostaza flotante hide" id="nuevo" type="button">+ Nuevo producto</button>
+
+<dialog id="dProd" aria-labelledby="dProdT">
+  <form class="hoja" id="fProd">
+    <button class="cerrar" type="button" data-cerrar aria-label="Cerrar">×</button>
+    <h2 id="dProdT">Producto</h2>
+    <label class="f">Nombre<input class="campo" id="pNombre" required maxlength="80"></label>
+    <div class="dos">
+      <label class="f">Precio ($)<input class="campo" id="pPrecio" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Sin precio"></label>
+      <label class="f">Orden<input class="campo" id="pOrden" type="number" inputmode="numeric" step="1"></label>
+    </div>
+    <p class="ayuda">Deja el precio vacío si prefieres no publicarlo. El orden más bajo sale primero.</p>
+    <div class="dos">
+      <label class="f">Categoría<select class="campo" id="pCat" required></select></label>
+      <label class="f">Subgrupo (opcional)<input class="campo" id="pGrupo" list="grupos" placeholder="Ej: Panes dulces"><datalist id="grupos"></datalist></label>
+    </div>
+    <label class="f">Descripción (opcional)<textarea class="campo" id="pDesc" rows="2" maxlength="240" placeholder="Ingredientes o detalle"></textarea></label>
+    <div class="f" style="font-weight:700;font-size:14px">Foto
+      <div class="foto-box">
+        <img class="prev" id="pPrev" alt="">
+        <div class="bts">
+          <span class="btn claro subir">Subir foto<input type="file" id="pFile" accept="image/*" aria-label="Subir foto"></span>
+          <button class="btn claro" type="button" id="pQuitar">Quitar foto</button>
+          <span class="ayuda" id="pFotoEstado" style="margin:0"></span>
+        </div>
+      </div>
+    </div>
+    <div class="opciones">
+      <label class="chk"><input type="checkbox" id="pDest"> Destacado con foto grande</label>
+      <label class="chk"><input type="checkbox" id="pDisp"> Disponible</label>
+      <label class="chk"><input type="checkbox" id="pVis"> Visible en el menú</label>
+    </div>
+    <div class="pie-d">
+      <button class="btn peligro" type="button" id="pBorrar">Eliminar</button>
+      <div class="der">
+        <button class="btn claro" type="button" data-cerrar>Cancelar</button>
+        <button class="btn" type="submit" id="pGuardar">Guardar</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dCats" aria-labelledby="dCatsT">
+  <form class="hoja" id="fCats">
+    <button class="cerrar" type="button" data-cerrar aria-label="Cerrar">×</button>
+    <h2 id="dCatsT">Categorías</h2>
+    <p class="ayuda" style="margin:0">Cambia el nombre, la nota manuscrita, el orden (más bajo primero) o escóndela del menú.</p>
+    <ul class="cats" id="catsL"></ul>
+    <div class="pie-d">
+      <button class="btn claro" type="button" id="cNueva">+ Nueva categoría</button>
+      <div class="der"><button class="btn" type="submit">Guardar categorías</button></div>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/torn.js"></script>
+<script src="js/store.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
