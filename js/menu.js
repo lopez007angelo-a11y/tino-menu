@@ -1,100 +1,133 @@
-// Menú público de Panadería Tino
+// Menú público de Panadería Tino (estilo app de pedidos)
 {
   const S = window.TinoStore, cfg = S.cfg, esc = S.esc, $ = id => document.getElementById(id);
-  const CART_KEY = 'tino-pedido-v1';
-  let data = { categorias: [], productos: [] }, cart = {}, query = '';
+  const CART_KEY = 'tino-pedido-v1', CAT_KEY = 'tino-cat';
+  let data = { categorias: [], productos: [] }, cart = {}, query = '', cat = '', detId = null, detN = 1;
 
-  try { cart = JSON.parse(localStorage.getItem(CART_KEY) || '{}') || {}; } catch { cart = {}; }
+  try { cart = JSON.parse(localStorage.getItem(CART_KEY) || '{}') || {}; cat = sessionStorage.getItem(CAT_KEY) || ''; } catch { cart = {}; }
   const saveCart = () => { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch { } };
   const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const waBase = 'https://wa.me/' + String(cfg.whatsapp || '').replace(/\D/g, '');
 
-  ['delivery'].forEach(id => { $(id).href = waBase + '?text=' + encodeURIComponent('Hola Tino, quiero hacer un pedido'); $(id).target = '_blank'; $(id).rel = 'noopener'; $(id).textContent = 'Delivery ' + cfg.telefonoVisible; });
+  // Íconos por categoría (las nuevas toman uno según su nombre)
+  const ICON = [[/jamon/, 'jamon'], [/pan|hornead/, 'pan'], [/paste|torta|dulce|postre/, 'torta'], [/cafe/, 'cafe'], [/rapida|comida|combo|hambur/, 'burger'], [/bebida|jugo|refresco/, 'bebida'], [/snack|golosina/, 'snack'], [/despensa|viveres|tienda/, 'canasta']];
+  const iconOf = c => { const n = norm(c.id + ' ' + c.nombre); return (ICON.find(([r]) => r.test(n)) || [0, 'pan'])[1]; };
+  const ico = name => `<svg class="i"><use href="#i-${name}"/></svg>`;
+
+  const h = new Date().getHours();
+  $('hola').textContent = h < 12 ? '¡Buenos días!' : h < 19 ? '¡Buenas tardes!' : '¡Buenas noches!';
+  $('delivery').href = waBase + '?text=' + encodeURIComponent('Hola Tino, quiero hacer un pedido');
+  $('delivery').target = '_blank'; $('delivery').rel = 'noopener';
   $('telPie').textContent = cfg.telefonoVisible; $('telHoja').textContent = cfg.telefonoVisible;
   if (!S.live) $('demo').classList.remove('hide');
 
-  function visibles() {
-    const cats = data.categorias.filter(c => c.visible);
-    const q = norm(query.trim());
-    const prods = data.productos.filter(p => p.visible && (!q || norm(p.nombre + ' ' + p.descripcion + ' ' + p.grupo).includes(q)));
-    return cats.map(c => ({ c, items: prods.filter(p => p.categoria === c.id) })).filter(x => x.items.length);
-  }
+  let tt;
+  function toast(m) { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 1800); }
 
-  function addBtn(p) {
+  const cats = () => data.categorias.filter(c => c.visible && data.productos.some(p => p.visible && p.categoria === c.id));
+  const byId = id => data.productos.find(p => p.id === id);
+  const catOf = p => data.categorias.find(c => c.id === p.categoria);
+
+  // ---- piezas ----
+  function control(p) {
+    if (!p.disponible) return '<span class="consultar">Agotado</span>';
     const n = cart[p.id] || 0;
-    return `<button class="mas${n ? ' tiene' : ''}" data-add="${esc(p.id)}" ${p.disponible ? '' : 'disabled'} aria-label="Agregar ${esc(p.nombre)}">${n ? '×' + n : '+'}</button>`;
+    return n ? `<span class="paso"><button type="button" data-menos="${esc(p.id)}" aria-label="Uno menos de ${esc(p.nombre)}">−</button><span>${n}</span><button type="button" class="mas" data-add="${esc(p.id)}" aria-label="Uno más de ${esc(p.nombre)}">+</button></span>`
+      : `<button type="button" class="agregar${p.precio === null ? '' : ' solo'}" data-add="${esc(p.id)}" aria-label="Agregar ${esc(p.nombre)}">${p.precio === null ? '+ Agregar' : '+'}</button>`;
   }
-  const badge = p => p.disponible ? '' : '<span class="agotado">Agotado</span>';
+  const precio = p => p.precio === null ? '' : `<span class="precio">${esc(S.money(p.precio))}</span>`;
 
   function card(p) {
-    const src = S.safeSrc(p.foto);
-    return `<article class="card">
-      <div class="img">${src ? `<img src="${esc(src)}" alt="${esc(p.nombre)}" loading="lazy">` : ''}</div>
-      <div class="info">
-        <h4>${esc(p.nombre)}${badge(p)}</h4>
-        ${p.descripcion ? `<p class="desc">${esc(p.descripcion)}</p>` : ''}
-        <div class="pie"><span class="precio">${esc(S.money(p.precio))}</span>${addBtn(p)}</div>
-      </div></article>`;
+    return `<article class="card" data-ver="${esc(p.id)}">
+      ${p.disponible ? '' : '<span class="agotado">Agotado</span>'}
+      <div class="foto"><img src="${esc(S.safeSrc(p.foto))}" alt="${esc(p.nombre)}" loading="lazy"></div>
+      <h4>${esc(p.nombre)}</h4>
+      ${p.descripcion || p.grupo ? `<p class="sub">${esc(p.descripcion || p.grupo)}</p>` : ''}
+      <div class="pie">${precio(p) || '<span></span>'}<span data-ctl="${esc(p.id)}">${control(p)}</span></div>
+    </article>`;
   }
-  function row(p) {
-    return `<li><div><div class="fila"><span class="n">${esc(p.nombre)}${badge(p)}</span>${p.precio !== null ? `<span class="linea"></span><span class="precio">${esc(S.money(p.precio))}</span>` : ''}</div>
-      ${p.descripcion ? `<p class="desc">${esc(p.descripcion)}</p>` : ''}</div>${addBtn(p)}</li>`;
+  function fila(p, icon) {
+    const src = S.safeSrc(p.foto);
+    return `<li class="${p.disponible ? '' : 'no'}" data-ver="${esc(p.id)}">
+      <span class="ic">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : ico(icon)}</span>
+      <span class="tx"><b>${esc(p.nombre)}</b>${p.descripcion ? `<span>${esc(p.descripcion)}</span>` : ''}${precio(p)}</span>
+      <span data-ctl="${esc(p.id)}">${control(p)}</span></li>`;
+  }
+
+  function seccion(c, items, resumen) {
+    const icon = iconOf(c);
+    const fotos = items.filter(p => p.destacado && S.safeSrc(p.foto));
+    let resto = items.filter(p => !fotos.includes(p));
+    const total = resto.length;
+    if (resumen && fotos.length) resto = resto.slice(0, 0);
+    else if (resumen) resto = resto.slice(0, 4);
+    const grupos = [...new Set(resto.map(p => p.grupo))];
+    const mas = resumen && (total > resto.length);
+    return `<section class="sec" id="s-${esc(c.id)}">
+      <div class="sec-t"><div><h3>${esc(c.nombre)}</h3>${c.nota ? `<span class="nota">${esc(c.nota)}</span>` : ''}</div>
+        ${mas ? `<button type="button" data-cat="${esc(c.id)}">Ver todo (${items.length})</button>` : ''}</div>
+      ${fotos.length ? `<div class="grid">${fotos.map(card).join('')}</div>` : ''}
+      ${grupos.map(g => `${g && !resumen && grupos.length > 1 ? `<div class="grupo">${esc(g)}</div>` : ''}<ul class="filas"${fotos.length || (g && !resumen && grupos.length > 1) ? ' style="margin-top:12px"' : ''}>${resto.filter(p => p.grupo === g).map(p => fila(p, icon)).join('')}</ul>`).join('')}
+    </section>`;
   }
 
   function render() {
-    const secs = visibles();
-    $('chips').innerHTML = secs.map(({ c }) => `<a href="#${esc(c.id)}" data-chip="${esc(c.id)}">${esc(c.nombre)}</a>`).join('');
-    if (!secs.length) { $('menu').innerHTML = `<p class="vacio">${query ? 'No encontramos “' + esc(query) + '”.' : 'El menú está vacío por ahora.'}</p>`; return; }
-    $('menu').innerHTML = secs.map(({ c, items }) => {
-      const dest = items.filter(p => p.destacado && S.safeSrc(p.foto));
-      const resto = items.filter(p => !dest.includes(p));
-      const grupos = [...new Set(resto.map(p => p.grupo))];
-      return `<section class="sec${c.id === 'comida-rapida' ? ' oscura' : ''}" id="${esc(c.id)}">
-        <h2 class="banda">${esc(c.nombre)}</h2>
-        ${c.nota ? `<p class="nota">${esc(c.nota)}</p>` : ''}
-        ${dest.length ? `<div class="destacados">${dest.map(card).join('')}</div>` : ''}
-        ${grupos.map(g => `${g ? `<h3 class="grupo">${esc(g)}</h3>` : ''}<ul class="lista">${resto.filter(p => p.grupo === g).map(row).join('')}</ul>`).join('')}
-      </section>`;
-    }).join('');
-    spy();
+    const cs = cats();
+    if (cat && !cs.some(c => c.id === cat)) cat = '';
+    $('chips').innerHTML = [`<button type="button" class="chip${cat ? '' : ' on'}" data-cat="" role="tab" aria-selected="${!cat}"><span class="ic">${ico('todo')}</span>Todo</button>`]
+      .concat(cs.map(c => `<button type="button" class="chip${cat === c.id ? ' on' : ''}" data-cat="${esc(c.id)}" role="tab" aria-selected="${cat === c.id}"><span class="ic">${ico(iconOf(c))}</span>${esc(c.nombre)}</button>`)).join('');
+
+    // Banner: primer producto destacado con foto
+    const top = cs.flatMap(c => data.productos.filter(p => p.categoria === c.id && p.visible && p.destacado && S.safeSrc(p.foto)))[0];
+    $('oferta').classList.toggle('hide', !top || !!query || !!cat);
+    if (top) {
+      $('oferta').dataset.ver = top.id;
+      $('oferta').innerHTML = `<div><span class="et">${esc(catOf(top)?.nota || 'Especialidad de la casa')}</span><h2>${esc(top.nombre)}</h2>
+        <p>${top.precio !== null ? 'Desde ' + esc(S.money(top.precio)) : 'Recién horneado en Tino'}</p><span class="ver">Pedir ahora</span></div>
+        <img src="${esc(S.safeSrc(top.foto))}" alt="${esc(top.nombre)}"><span class="mano">¡del horno!</span>`;
+    }
+
+    const q = norm(query.trim());
+    if (q) {
+      const hits = data.productos.filter(p => p.visible && cs.some(c => c.id === p.categoria) && norm(p.nombre + ' ' + p.descripcion + ' ' + p.grupo).includes(q));
+      $('menu').innerHTML = hits.length ? cs.map(c => ({ c, items: hits.filter(p => p.categoria === c.id) })).filter(x => x.items.length).map(x => seccion(x.c, x.items, false)).join('')
+        : `<p class="vacio">No encontramos “${esc(query)}”. Prueba con otra palabra.</p>`;
+      return;
+    }
+    const lista = cat ? cs.filter(c => c.id === cat) : cs;
+    $('menu').innerHTML = lista.map(c => seccion(c, data.productos.filter(p => p.visible && p.categoria === c.id), !cat)).join('') || '<p class="vacio">El menú está vacío por ahora.</p>';
   }
 
-  // Resalta la categoría visible
-  let io;
-  function spy() {
-    io?.disconnect();
-    io = new IntersectionObserver(es => es.forEach(e => {
-      if (!e.isIntersecting) return;
-      document.querySelectorAll('[data-chip]').forEach(a => {
-        const on = a.dataset.chip === e.target.id; a.classList.toggle('on', on);
-        if (on) a.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-      });
-    }), { rootMargin: '-140px 0px -60% 0px' });
-    document.querySelectorAll('.sec').forEach(s => io.observe(s));
+  function refreshControls() {
+    document.querySelectorAll('[data-ctl]').forEach(el => { const p = byId(el.dataset.ctl); if (p) el.innerHTML = control(p); });
   }
 
-  // ---- Pedido ----
-  const byId = id => data.productos.find(p => p.id === id);
-  function cartLines() { return Object.entries(cart).map(([id, n]) => ({ p: byId(id), n })).filter(x => x.p && x.n > 0); }
+  // ---- pedido ----
+  const lines = () => Object.entries(cart).map(([id, n]) => ({ p: byId(id), n })).filter(x => x.p && x.n > 0);
   function updateCart() {
     for (const id of Object.keys(cart)) if (!byId(id) || cart[id] <= 0) delete cart[id];
     saveCart();
-    const lines = cartLines(), count = lines.reduce((a, x) => a + x.n, 0);
-    const total = lines.reduce((a, x) => a + (x.p.precio || 0) * x.n, 0), sinPrecio = lines.some(x => x.p.precio === null);
+    const ls = lines(), count = ls.reduce((a, x) => a + x.n, 0);
+    const total = ls.reduce((a, x) => a + (x.p.precio || 0) * x.n, 0), sinPrecio = ls.some(x => x.p.precio === null);
     $('barra').classList.toggle('hide', !count);
-    $('cuenta').innerHTML = `${count} producto${count === 1 ? '' : 's'}<small>${total ? esc(S.money(total)) + (sinPrecio ? ' + por confirmar' : '') : 'Total por confirmar'}</small>`;
-    $('items').innerHTML = lines.map(({ p, n }) => `<li><div><div class="n">${esc(p.nombre)}</div><div class="sub">${p.precio !== null ? esc(S.money(p.precio)) + ' c/u' : 'Precio por confirmar'}</div></div>
-      <div class="cant"><button type="button" data-menos="${esc(p.id)}" aria-label="Quitar uno">−</button><span>${n}</span><button type="button" data-add="${esc(p.id)}" aria-label="Agregar uno">+</button></div></li>`).join('');
-    $('total').textContent = S.money(total) || '$0.00';
+    $('bN').textContent = count;
+    $('bT').innerHTML = `<b>${total ? esc(S.money(total)) : 'Por confirmar'}</b>${sinPrecio && total ? '+ productos por confirmar' : count === 1 ? '1 producto' : count + ' productos'}`;
+    $('items').innerHTML = ls.map(({ p, n }) => {
+      const src = S.safeSrc(p.foto), c = catOf(p);
+      return `<li><span class="ic">${src ? `<img src="${esc(src)}" alt="">` : ico(c ? iconOf(c) : 'pan')}</span>
+        <span class="tx"><b>${esc(p.nombre)}</b>${p.precio !== null ? esc(S.money(p.precio)) + ' c/u' : 'Precio por confirmar'}</span>
+        <span class="paso"><button type="button" data-menos="${esc(p.id)}" aria-label="Uno menos">−</button><span>${n}</span><button type="button" class="mas" data-add="${esc(p.id)}" aria-label="Uno más">+</button></span></li>`;
+    }).join('');
+    $('cProd').textContent = count;
+    $('cTot').textContent = (S.money(total) || '$0.00') + (sinPrecio ? ' +' : '');
     $('aviso').classList.toggle('hide', !sinPrecio);
-    document.querySelectorAll('[data-add].mas').forEach(b => { const n = cart[b.dataset.add] || 0; b.classList.toggle('tiene', !!n); b.textContent = n ? '×' + n : '+'; });
-    buildLink();
-    if (!count && $('hoja').open) $('hoja').close();
+    refreshControls(); buildLink();
+    if (!count && $('dPed').open) $('dPed').close();
   }
   function buildLink() {
-    const lines = cartLines(), entrega = document.querySelector('[name=entrega]:checked').value;
-    const total = lines.reduce((a, x) => a + (x.p.precio || 0) * x.n, 0), sinPrecio = lines.some(x => x.p.precio === null);
-    let t = 'Hola Tino, quiero hacer este pedido:\n\n' + lines.map(({ p, n }) => `• ${n} x ${p.nombre}${p.precio !== null ? ' (' + S.money(p.precio * n) + ')' : ''}`).join('\n');
+    const ls = lines(), entrega = document.querySelector('[name=entrega]:checked').value;
+    const total = ls.reduce((a, x) => a + (x.p.precio || 0) * x.n, 0), sinPrecio = ls.some(x => x.p.precio === null);
+    let t = 'Hola Tino, quiero hacer este pedido:\n\n' + ls.map(({ p, n }) => `• ${n} x ${p.nombre}${p.precio !== null ? ' (' + S.money(p.precio * n) + ')' : ''}`).join('\n');
     t += `\n\nTotal: ${S.money(total) || '$0.00'}${sinPrecio ? ' + productos por confirmar' : ''}`;
     if ($('nombre').value.trim()) t += `\nNombre: ${$('nombre').value.trim()}`;
     t += `\nEntrega: ${entrega}`;
@@ -104,24 +137,60 @@
     $('dirL').classList.toggle('hide', entrega !== 'Domicilio');
   }
 
+  // ---- detalle ----
+  function abrirDetalle(id) {
+    const p = byId(id); if (!p) return;
+    detId = id; detN = 1;
+    const src = S.safeSrc(p.foto), c = catOf(p);
+    $('detFoto').innerHTML = src ? `<img src="${esc(src)}" alt="${esc(p.nombre)}">` : ico(c ? iconOf(c) : 'pan');
+    $('detTag').innerHTML = `${ico(c ? iconOf(c) : 'pan')}${esc(c ? c.nombre : '')}${p.grupo ? ' · ' + esc(p.grupo) : ''}`;
+    $('detN').textContent = p.nombre;
+    $('detP').textContent = p.precio !== null ? S.money(p.precio) : 'Precio por confirmar';
+    $('detP').style.fontSize = p.precio !== null ? '' : '16px';
+    $('detD').textContent = p.descripcion || (c?.nota ? c.nota + '.' : '');
+    pintarDet();
+    $('dDet').showModal();
+  }
+  function pintarDet() {
+    const p = byId(detId); if (!p) return;
+    $('detC').textContent = detN;
+    $('detAdd').disabled = !p.disponible;
+    $('detAdd').textContent = !p.disponible ? 'Agotado por hoy' : `Agregar ${detN} al pedido${p.precio !== null ? ' · ' + S.money(p.precio * detN) : ''}`;
+  }
+  $('detMenos').addEventListener('click', () => { detN = Math.max(1, detN - 1); pintarDet(); });
+  $('detMas').addEventListener('click', () => { detN = Math.min(99, detN + 1); pintarDet(); });
+  $('detAdd').addEventListener('click', () => { const p = byId(detId); if (!p || !p.disponible) return; cart[p.id] = (cart[p.id] || 0) + detN; updateCart(); $('dDet').close(); toast(`${p.nombre} agregado`); });
+
+  // ---- eventos ----
   document.addEventListener('click', e => {
-    const a = e.target.closest('[data-add]'), m = e.target.closest('[data-menos]');
-    if (a) { const p = byId(a.dataset.add); if (p && p.disponible) { cart[p.id] = (cart[p.id] || 0) + 1; updateCart(); } }
-    if (m) { cart[m.dataset.menos] = (cart[m.dataset.menos] || 0) - 1; updateCart(); }
+    const a = e.target.closest('[data-add]'), m = e.target.closest('[data-menos]'), c = e.target.closest('[data-cat]'), v = e.target.closest('[data-ver]');
+    if (a) { const p = byId(a.dataset.add); if (p && p.disponible) { cart[p.id] = (cart[p.id] || 0) + 1; updateCart(); } return; }
+    if (m) { cart[m.dataset.menos] = (cart[m.dataset.menos] || 0) - 1; updateCart(); return; }
+    if (c) {
+      cat = c.dataset.cat; try { sessionStorage.setItem(CAT_KEY, cat); } catch { }
+      if (query) { query = ''; $('q').value = ''; $('qx').classList.add('hide'); }
+      render(); refreshControls();
+      $('chips').querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+      if (c.closest('.sec-t')) $('chips').scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return;
+    }
+    if (v && !e.target.closest('button, a')) abrirDetalle(v.dataset.ver);
+    if (v && e.target.closest('#oferta')) abrirDetalle(v.dataset.ver);
   });
-  $('barra').addEventListener('click', () => { buildLink(); $('hoja').showModal(); });
-  $('cerrar').addEventListener('click', () => $('hoja').close());
-  $('hoja').addEventListener('click', e => { if (e.target === $('hoja')) $('hoja').close(); });
+  $('barra').addEventListener('click', () => { buildLink(); $('dPed').showModal(); });
+  document.querySelectorAll('[data-cerrar]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+  document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
   $('pedido').addEventListener('input', buildLink);
   $('pedido').addEventListener('submit', e => e.preventDefault());
+  $('enviar').addEventListener('click', () => setTimeout(() => toast('Abriendo WhatsApp…'), 100));
   $('vaciar').addEventListener('click', () => { cart = {}; updateCart(); });
-  $('q').addEventListener('input', e => { query = e.target.value; $('qx').classList.toggle('hide', !query); render(); updateCart(); });
-  $('qx').addEventListener('click', () => { $('q').value = ''; query = ''; $('qx').classList.add('hide'); render(); updateCart(); $('q').focus(); });
+  $('q').addEventListener('input', e => { query = e.target.value; $('qx').classList.toggle('hide', !query); render(); });
+  $('qx').addEventListener('click', () => { $('q').value = ''; query = ''; $('qx').classList.add('hide'); render(); $('q').focus(); });
 
   async function refresh() {
     try { data = await S.load(); render(); updateCart(); }
     catch (err) { $('menu').innerHTML = `<p class="vacio">No pudimos cargar el menú (${esc(err.message || err)}). Escríbenos al ${esc(cfg.telefonoVisible)}.</p>`; }
   }
-  let t; S.onChange(() => { clearTimeout(t); t = setTimeout(refresh, 400); });
+  let rt; S.onChange(() => { clearTimeout(rt); rt = setTimeout(refresh, 400); });
   refresh();
 }
