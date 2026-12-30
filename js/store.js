@@ -24,12 +24,14 @@
   const cleanAjustes = a => {
     a = a && typeof a === 'object' ? a : {};
     const c = a.combo && typeof a.combo === 'object' ? a.combo : {};
+    const t = a.temporada && typeof a.temporada === 'object' ? a.temporada : {};
     const pr = c.precio === null || c.precio === '' || c.precio === undefined || isNaN(Number(c.precio)) ? null : Math.max(0, Number(c.precio));
     return {
       direccion: txt(a.direccion), mapa: /^https:\/\//.test(a.mapa || '') ? txt(a.mapa, 500) : '',
       instagram: txt(a.instagram, 60).replace(/^@|^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, ''),
       horarios: (Array.isArray(a.horarios) ? a.horarios : []).map(h => ({ dias: txt(h?.dias, 60), horas: txt(h?.horas, 60) })).filter(h => h.dias || h.horas).slice(0, 8),
       combo: { visible: !!c.visible, titulo: txt(c.titulo, 60), items: (Array.isArray(c.items) ? c.items : []).map(x => txt(x, 80)).filter(Boolean).slice(0, 8), precio: pr },
+      temporada: { visible: !!t.visible, titulo: txt(t.titulo, 60), nota: txt(t.nota, 120), ids: [...new Set((Array.isArray(t.ids) ? t.ids : []).map(x => txt(x, 80)).filter(Boolean))].slice(0, 24) },
       favorito: txt(a.favorito, 80),
     };
   };

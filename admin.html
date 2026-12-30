@@ -151,7 +151,8 @@ label.f { display: grid; gap: 4px; font-weight: 700; font-size: 14px; }
       </div>
     </div>
     <div class="opciones">
-      <label class="chk"><input type="checkbox" id="pDest"> Destacado con foto grande</label>
+      <label class="chk"><input type="checkbox" id="pDest"> En la página principal (panes principales)</label>
+      <label class="chk"><input type="checkbox" id="pTemp"> De temporada (sale primero en la principal)</label>
       <label class="chk"><input type="checkbox" id="pDisp"> Disponible</label>
       <label class="chk"><input type="checkbox" id="pVis"> Visible en el menú</label>
     </div>
@@ -195,6 +196,14 @@ label.f { display: grid; gap: 4px; font-weight: 700; font-size: 14px; }
       <label class="f">Precio ($)<input class="campo" id="cPrecio" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Sin precio"></label>
     </div>
     <label class="f">Qué incluye<textarea class="campo" id="cItems" rows="3" placeholder="Un producto por línea"></textarea></label>
+
+    <h3 class="sub-d">De temporada</h3>
+    <label class="chk"><input type="checkbox" id="tVis"> Mostrar la sección de temporada en la principal</label>
+    <div class="dos">
+      <label class="f">Título<input class="campo" id="tTit" maxlength="60" placeholder="Temporada navideña"></label>
+      <label class="f">Frase<input class="campo" id="tNota" maxlength="120" placeholder="Solo por estas fiestas"></label>
+    </div>
+    <p class="ayuda" style="margin:-6px 0 0">Para elegir los productos, abre cada producto y marca "De temporada".</p>
 
     <h3 class="sub-d">El favorito de la casa</h3>
     <label class="f">Producto (necesita foto)<select class="campo" id="aFav"></select></label>

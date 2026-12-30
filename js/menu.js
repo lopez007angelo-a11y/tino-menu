@@ -10,7 +10,7 @@
   const waBase = 'https://wa.me/' + String(cfg.whatsapp || '').replace(/\D/g, '');
 
   // Íconos por categoría (las nuevas toman uno según su nombre)
-  const ICON = [[/jamon/, 'jamon'], [/pan|hornead/, 'pan'], [/paste|torta|dulce|postre/, 'torta'], [/cafe/, 'cafe'], [/rapida|comida|combo|hambur/, 'burger'], [/bebida|jugo|refresco/, 'bebida'], [/snack|golosina/, 'snack'], [/despensa|viveres|tienda/, 'canasta']];
+  const ICON = [[/venez/, 'venez'], [/jamon/, 'jamon'], [/pan|hornead/, 'pan'], [/paste|torta|dulce|postre/, 'torta'], [/cafe/, 'cafe'], [/rapida|comida|combo|hambur/, 'burger'], [/bebida|jugo|refresco/, 'bebida'], [/snack|golosina/, 'snack'], [/despensa|viveres|tienda/, 'canasta']];
   const iconOf = c => { const n = norm(c.id + ' ' + c.nombre); return (ICON.find(([r]) => r.test(n)) || [0, 'pan'])[1]; };
   const ico = name => `<svg class="i"><use href="#i-${name}"/></svg>`;
 
@@ -74,7 +74,7 @@
 
   function seccion(c, items, resumen) {
     const icon = iconOf(c);
-    const fotos = items.filter(p => p.destacado && S.safeSrc(p.foto));
+    const fotos = items.filter(p => S.safeSrc(p.foto));
     let resto = items.filter(p => !fotos.includes(p));
     const total = resto.length;
     if (resumen && fotos.length) resto = resto.slice(0, 0);
@@ -87,6 +87,32 @@
       ${fotos.length ? `<div class="grid">${fotos.map(card).join('')}</div>` : ''}
       ${grupos.map(g => `${g && !resumen && grupos.length > 1 ? `<div class="grupo">${esc(g)}</div>` : ''}<ul class="filas"${fotos.length || (g && !resumen && grupos.length > 1) ? ' style="margin-top:12px"' : ''}>${resto.filter(p => p.grupo === g).map(p => fila(p, icon)).join('')}</ul>`).join('')}
     </section>`;
+  }
+
+  // ---- Página principal: temporada + panes principales + accesos a cada categoría ----
+  function bloque(id, titulo, nota, items, extra = '') {
+    if (!items.length) return '';
+    const fotos = items.filter(p => S.safeSrc(p.foto)), resto = items.filter(p => !fotos.includes(p));
+    return `<section class="sec ${extra}" id="${id}">
+      <div class="sec-t"><div>${extra ? '<span class="sello-t">De temporada</span>' : ''}<h3>${esc(titulo)}</h3>${nota ? `<span class="nota">${esc(nota)}</span>` : ''}</div></div>
+      ${fotos.length ? `<div class="grid">${fotos.map(card).join('')}</div>` : ''}
+      ${resto.length ? `<ul class="filas"${fotos.length ? ' style="margin-top:12px"' : ''}>${resto.map(p => fila(p, iconOf(catOf(p) || {}))).join('')}</ul>` : ''}
+    </section>`;
+  }
+  function inicio(cs) {
+    const ok = p => p && p.visible && cs.some(c => c.id === p.categoria);
+    const t = data.ajustes.temporada;
+    const temp = t.visible ? t.ids.map(byId).filter(ok) : [];
+    const prin = data.productos.filter(p => ok(p) && p.destacado && !temp.includes(p));
+    const tiles = cs.map(c => {
+      const items = data.productos.filter(p => p.visible && p.categoria === c.id), f = items.find(p => S.safeSrc(p.foto));
+      return `<button type="button" class="tile" data-cat="${esc(c.id)}">
+        <span class="tf">${f ? `<img src="${esc(S.safeSrc(f.foto))}" alt="" loading="lazy">` : ico(iconOf(c))}</span>
+        <b>${esc(c.nombre)}</b><span>${items.length} ${items.length === 1 ? 'producto' : 'productos'}</span></button>`;
+    }).join('');
+    return bloque('s-temporada', t.titulo || 'De temporada', t.nota, temp, 'temporada')
+      + bloque('s-principales', 'Los panes de la casa', 'Los que más salen del horno', prin)
+      + `<section class="sec" id="s-explora"><div class="sec-t"><div><h3>Explora el menú</h3><span class="nota">Toca una categoría para verla completa</span></div></div><div class="tiles">${tiles}</div></section>`;
   }
 
   // ---- Productos estrella por capas (como en los afiches de Tino) ----
@@ -187,8 +213,10 @@
       .concat(data.ajustes.horarios?.length ? [`<button type="button" class="chip ir" data-ir="horarios">Horarios</button>`] : [])
       .concat([`<button type="button" class="chip ir" data-ir="contacto">Contacto</button>`]).join('');
 
-    // Banner: primer producto destacado con foto
-    const top = cs.flatMap(c => data.productos.filter(p => p.categoria === c.id && p.visible && p.destacado && S.safeSrc(p.foto)))[0];
+    // Banner: primer producto de temporada con foto; si no hay, el primer pan principal con foto
+    const enMenu = p => p && p.visible && S.safeSrc(p.foto) && cs.some(c => c.id === p.categoria);
+    const tmp = data.ajustes.temporada;
+    const top = (tmp.visible ? tmp.ids.map(byId).find(enMenu) : null) || cs.flatMap(c => data.productos.filter(p => p.categoria === c.id && p.destacado && enMenu(p)))[0];
     $('oferta').classList.toggle('hide', !top || !!query || !!cat);
     if (top) {
       $('oferta').dataset.ver = top.id;
@@ -208,7 +236,7 @@
     }
     const lista = cat ? cs.filter(c => c.id === cat) : cs;
     renderEstrella(true); renderCombo(!cat); renderFavorito(!cat);
-    $('menu').innerHTML = lista.map(c => seccion(c, data.productos.filter(p => p.visible && p.categoria === c.id), !cat)).join('') || '<p class="vacio">El menú está vacío por ahora.</p>';
+    $('menu').innerHTML = (cat ? lista.map(c => seccion(c, data.productos.filter(p => p.visible && p.categoria === c.id), false)).join('') : inicio(cs)) || '<p class="vacio">El menú está vacío por ahora.</p>';
     revelar($('menu'));
     espiar();
   }
@@ -257,8 +285,7 @@
       ch.classList.toggle('pegado', ch.getBoundingClientRect().top <= 1 && scrollY > 200);
       if (query) return;
       let act = cat ? `[data-cat="${CSS.escape(cat)}"]` : '[data-cat=""]';
-      const partes = [...(cat ? [] : document.querySelectorAll('#menu .sec')), $('horarios'), $('contacto')].filter(el => el && !el.classList.contains('hide'));
-      for (const el of partes) if (el.getBoundingClientRect().top < lim) act = el.id === 'horarios' || el.id === 'contacto' ? `[data-ir="${el.id}"]` : `[data-cat="${CSS.escape(el.id.slice(2))}"]`;
+      for (const el of [$('horarios'), $('contacto')]) if (el && !el.classList.contains('hide') && el.getBoundingClientRect().top < lim) act = `[data-ir="${el.id}"]`;
       if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4 && $('contacto')) act = '[data-ir="contacto"]';
       const b = ch.querySelector(act);
       if (!b || b === chipOn && b.classList.contains('on')) return;
@@ -356,10 +383,6 @@
     if (m) { cart[m.dataset.menos] = (cart[m.dataset.menos] || 0) - 1; updateCart(); return; }
     const ir = e.target.closest('[data-ir]');
     if (ir) { irA($(ir.dataset.ir)); return; }
-    if (c && !cat && !query && c.closest('#chips')) {
-      if (c.dataset.cat) irA($('s-' + c.dataset.cat)); else irA($('chips').previousElementSibling);
-      return;
-    }
     if (c) {
       cat = c.dataset.cat; try { sessionStorage.setItem(CAT_KEY, cat); } catch { }
       if (query) { query = ''; $('q').value = ''; $('qx').classList.add('hide'); }

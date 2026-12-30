@@ -58,14 +58,20 @@ const FOTOS = {
   'Americano': 'americano', 'Espresso': 'espresso', 'Capuccino': 'capuccino', 'Mocaccino': 'mocaccino', 'Latte de vainilla': 'latte', 'Marrón': 'marron', 'Café con leche': 'cafe-leche',
   'Hamburguesa sencilla': 'hamburguesa', 'Hamburguesa doble': 'hamburguesa-doble', 'Club house': 'clubhouse', 'Hot dog sencillo': 'hotdog', 'Hot dog doble': 'hotdog-doble',
 };
-for (const c of cats) for (const p of c.items) { const f = FOTOS[p.nombre]; p.foto = f ? `img/${f}.jpg` : ''; p.destacado = !!f; }
+// "destacado" = sale en la página principal (los panes principales). El resto se ve en su categoría.
+const PRINCIPALES = ['Pan francés', 'Pan andino', 'Canilla', 'Campesino', 'Pan de queso', 'Cachitos de jamón y queso', 'Golfeados', 'Cacho de chocolate (hojaldre)'];
+for (const c of cats) for (const p of c.items) { const f = FOTOS[p.nombre]; p.foto = f ? `img/${f}.jpg` : ''; p.destacado = PRINCIPALES.includes(p.nombre); }
 let n = 0;
 const categorias = cats.map((c, i) => ({ id: c.id, nombre: c.nombre, nota: c.nota || '', orden: (i + 1) * 10, visible: true }));
+// Productos venezolanos: se mueven a su propia sección (los ids no cambian). El cliente puede mover más desde el panel.
+const VENEZOLANOS = [['Tequeños x25', 'Salados'], ['Cachitos de jamón y queso', 'Salados'], ['Golfeados', 'Panes'], ['Canilla', 'Panes'], ['Acema', 'Panes'], ['Torta de quesillo individual', 'Dulces'], ['Harina P.A.N.', 'Para llevar a casa']];
+categorias.splice(1, 0, { id: 'venezolanos', nombre: 'Productos venezolanos', nota: 'El sabor de Venezuela en Quito', orden: 15, visible: true });
 const productos = cats.flatMap(c => c.items.map((p, i) => ({
   id: 'p' + String(++n).padStart(3, '0'), categoria: c.id, grupo: p.grupo || '', nombre: p.nombre,
   descripcion: p.descripcion || '', precio: p.precio ?? null, foto: p.foto || '',
   destacado: !!p.destacado, disponible: true, visible: true, orden: (i + 1) * 10,
 })));
+VENEZOLANOS.forEach(([nombre, grupo], i) => { const p = productos.find(x => x.nombre === nombre); Object.assign(p, { categoria: 'venezolanos', grupo, orden: (i + 1) * 10 }); });
 const root = path.join(__dirname, '..');
 // Datos del local (se editan en el panel → "Datos del local"). El horario aún no lo tenemos: solo el del menú nocturno.
 const DIR = 'Av. de los Nogales y Los Robles, Quito';
@@ -75,6 +81,7 @@ const ajustes = {
   instagram: 'panaderia_tino_',
   horarios: [{ dias: 'Jueves a domingo', horas: 'Menú nocturno' }],
   combo: { visible: true, titulo: 'Desayuno Tino', items: ['2 cachitos de jamón y queso', 'Café con leche'], precio: null },
+  temporada: { visible: true, titulo: 'Temporada navideña', nota: 'El pan de jamón de estas fiestas', ids: productos.filter(p => p.categoria === 'pan-de-jamon').map(p => p.id) },
   favorito: (productos.find(p => p.nombre === 'Cachitos de jamón y queso') || {}).id || '',
 };
 fs.writeFileSync(path.join(root, 'data/menu.json'), JSON.stringify({ categorias, productos, ajustes }, null, 1));

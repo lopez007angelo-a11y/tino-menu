@@ -82,6 +82,7 @@
     $('pGrupo').value = p?.grupo || ''; $('pDesc').value = p?.descripcion || '';
     const maxOrden = Math.max(0, ...data.productos.filter(x => x.categoria === cat).map(x => x.orden));
     $('pOrden').value = p ? p.orden : maxOrden + 10;
+    $('pTemp').checked = !!p && (data.ajustes?.temporada?.ids || []).includes(p.id);
     $('pDest').checked = p ? p.destacado : false; $('pDisp').checked = p ? p.disponible : true; $('pVis').checked = p ? p.visible : true;
     $('pBorrar').classList.toggle('hide', !p); $('pBorrar').textContent = 'Eliminar';
     $('pFotoEstado').textContent = ''; $('pFile').value = '';
@@ -90,12 +91,12 @@
   }
   $('nuevo').addEventListener('click', () => { if (!data.categorias.length) { toast('Primero crea una categoría', true); return; } abrir(null); });
   $('pCat').addEventListener('change', e => grupos(e.target.value));
-  $('pQuitar').addEventListener('click', () => { setFoto(''); $('pDest').checked = false; });
+  $('pQuitar').addEventListener('click', () => setFoto(''));
   $('pFile').addEventListener('change', async e => {
     const f = e.target.files[0]; if (!f) return;
     if (!/^image\//.test(f.type)) { toast('Elige un archivo de imagen', true); return; }
     $('pFotoEstado').textContent = 'Subiendo…'; $('pGuardar').disabled = true;
-    try { setFoto(await S.uploadPhoto(f)); $('pDest').checked = true; $('pFotoEstado').textContent = 'Foto lista. Recuerda guardar.'; }
+    try { setFoto(await S.uploadPhoto(f)); $('pFotoEstado').textContent = 'Foto lista. Recuerda guardar.'; }
     catch (err) { $('pFotoEstado').textContent = ''; toast(errMsg(err), true); }
     finally { $('pGuardar').disabled = false; e.target.value = ''; }
   });
@@ -106,11 +107,16 @@
     const row = {
       id: editId, nombre: $('pNombre').value.trim(), precio, categoria: $('pCat').value, grupo: $('pGrupo').value.trim(),
       descripcion: $('pDesc').value.trim(), foto: fotoActual, orden: Number($('pOrden').value) || 0,
-      destacado: $('pDest').checked && !!fotoActual, disponible: $('pDisp').checked, visible: $('pVis').checked,
+      destacado: $('pDest').checked, disponible: $('pDisp').checked, visible: $('pVis').checked,
     };
     if (!row.nombre) { toast('Escribe el nombre', true); return; }
     $('pGuardar').disabled = true;
-    try { await S.saveProduct(row); $('dProd').close(); toast(editId ? 'Cambios guardados' : 'Producto creado'); await refresh(); }
+    try {
+      const guardado = await S.saveProduct(row);
+      const tmp = data.ajustes?.temporada || { visible: true, titulo: 'De temporada', nota: '', ids: [] };
+      const ids = tmp.ids.filter(x => x !== guardado.id).concat($('pTemp').checked ? [guardado.id] : []);
+      if (ids.join() !== tmp.ids.join() && ($('pTemp').checked || tmp.ids.includes(guardado.id))) data.ajustes = await S.saveAjustes({ ...data.ajustes, temporada: { ...tmp, ids } });
+      $('dProd').close(); toast(editId ? 'Cambios guardados' : 'Producto creado'); await refresh(); }
     catch (err) { toast(errMsg(err), true); }
     finally { $('pGuardar').disabled = false; }
   });
@@ -172,6 +178,7 @@
     const conFoto = data.productos.filter(p => S.safeSrc(p.foto));
     $('aFav').innerHTML = '<option value="">— Ninguno —</option>' + conFoto.map(p => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('');
     $('aFav').value = conFoto.some(p => p.id === a.favorito) ? a.favorito : '';
+    const tp = a.temporada || {}; $('tVis').checked = !!tp.visible; $('tTit').value = tp.titulo || ''; $('tNota').value = tp.nota || '';
     $('dLocal').showModal();
   });
   $('fLocal').addEventListener('submit', async e => {
@@ -185,6 +192,7 @@
       direccion: $('aDir').value, mapa, instagram: $('aIg').value,
       horarios: lineas($('aHor').value).map(l => { const [dias, ...h] = l.split('|'); return { dias: dias.trim(), horas: h.join('|').trim() }; }),
       combo: { visible: $('cVis').checked, titulo: $('cTit').value, items: lineas($('cItems').value), precio },
+      temporada: { visible: $('tVis').checked, titulo: $('tTit').value, nota: $('tNota').value, ids: data.ajustes?.temporada?.ids || [] },
       favorito: $('aFav').value,
     };
     if (ajustes.combo.visible && !ajustes.combo.items.length) { toast('Escribe qué incluye el combo o desmarca "Mostrar"', true); return; }
