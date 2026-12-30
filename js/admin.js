@@ -1,7 +1,7 @@
 // Panel de edición del menú de Panadería Tino
 {
   const S = window.TinoStore, esc = S.esc, $ = id => document.getElementById(id);
-  let data = { categorias: [], productos: [] }, editId = null, fotoActual = '', borrarArmado = false, catsDraft = [];
+  let data = { categorias: [], productos: [], ajustes: {} }, editId = null, fotoActual = '', borrarArmado = false, catsDraft = [];
 
   // ---- utilidades ----
   let tt;
@@ -161,6 +161,35 @@
       }
       $('dCats').close(); toast('Categorías guardadas'); await refresh();
     } catch (err) { toast(errMsg(err), true); }
+  });
+
+  // ---- Datos del local ----
+  $('verLocal').addEventListener('click', () => {
+    const a = data.ajustes || {}, cb = a.combo || {};
+    $('aDir').value = a.direccion || ''; $('aMapa').value = a.mapa || ''; $('aIg').value = a.instagram ? '@' + a.instagram : '';
+    $('aHor').value = (a.horarios || []).map(h => `${h.dias} | ${h.horas}`).join('\n');
+    $('cVis').checked = !!cb.visible; $('cTit').value = cb.titulo || ''; $('cPrecio').value = cb.precio ?? ''; $('cItems').value = (cb.items || []).join('\n');
+    const conFoto = data.productos.filter(p => S.safeSrc(p.foto));
+    $('aFav').innerHTML = '<option value="">— Ninguno —</option>' + conFoto.map(p => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('');
+    $('aFav').value = conFoto.some(p => p.id === a.favorito) ? a.favorito : '';
+    $('dLocal').showModal();
+  });
+  $('fLocal').addEventListener('submit', async e => {
+    e.preventDefault();
+    const mapa = $('aMapa').value.trim();
+    if (mapa && !/^https:\/\//.test(mapa)) { toast('El enlace del mapa debe empezar con https://', true); return; }
+    const pv = $('cPrecio').value.trim(), precio = pv === '' ? null : Math.round(Number(pv) * 100) / 100;
+    if (precio !== null && (isNaN(precio) || precio < 0)) { toast('El precio del combo no es válido', true); return; }
+    const lineas = t => t.split('\n').map(x => x.trim()).filter(Boolean);
+    const ajustes = {
+      direccion: $('aDir').value, mapa, instagram: $('aIg').value,
+      horarios: lineas($('aHor').value).map(l => { const [dias, ...h] = l.split('|'); return { dias: dias.trim(), horas: h.join('|').trim() }; }),
+      combo: { visible: $('cVis').checked, titulo: $('cTit').value, items: lineas($('cItems').value), precio },
+      favorito: $('aFav').value,
+    };
+    if (ajustes.combo.visible && !ajustes.combo.items.length) { toast('Escribe qué incluye el combo o desmarca "Mostrar"', true); return; }
+    try { data.ajustes = await S.saveAjustes(ajustes); $('dLocal').close(); toast('Datos del local guardados'); }
+    catch (err) { toast(errMsg(err), true); }
   });
 
   document.querySelectorAll('[data-cerrar]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));

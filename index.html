@@ -98,7 +98,7 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 .card .paso button { width: 30px; height: 30px; font-size: 16px; }
 .card .paso span { min-width: 18px; }
 .card .precio { font-size: 17px; }
-.filas .tx > span:not(.precio) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.filas .tx > span:not(.precio):not(.tl) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .agotado { position: absolute; top: 18px; left: 18px; background: var(--tinta); color: #fff; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
 
 .filas { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
@@ -115,11 +115,67 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 .vacio { padding: 40px 0; text-align: center; color: var(--gris); }
 
 /* Pie */
-footer { margin-top: 40px; background: var(--verde); color: #fff; border-radius: 28px; padding: 26px 22px; display: flex; flex-wrap: wrap; gap: 18px 30px; align-items: center; justify-content: space-between; }
+footer { margin-top: 30px; background: var(--verde); color: #fff; border-radius: 28px; padding: 28px 22px 18px; display: grid; gap: 22px; scroll-margin-top: 80px; }
 footer img { width: 120px; }
-footer .mano { font: 400 26px/1 var(--mano); color: var(--amarillo); }
-footer p { margin: 4px 0 0; color: var(--amarillo); font-weight: 700; }
-footer a { color: rgba(255,255,255,.75); font-size: 14px; }
+footer .mano { margin: 8px 0 0; font: 400 22px/1.1 var(--mano); color: var(--amarillo); }
+.pie-datos { display: grid; gap: 18px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.18); }
+@media (min-width: 700px) { .pie-datos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pie-datos div { display: grid; gap: 4px; align-content: start; }
+.pie-datos .et { font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--mostaza); }
+.pie-datos a, .tel-p { color: #fff; font-weight: 700; font-size: 17px; text-decoration: none; }
+.pie-datos a { text-decoration: underline; text-decoration-color: rgba(255,255,255,.35); text-underline-offset: 4px; }
+.tel-p { font-weight: 500; font-size: 15px; color: rgba(255,255,255,.8); }
+.pie-fin { display: flex; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.18); font-size: 13px; color: rgba(255,255,255,.65); }
+.pie-fin a { color: rgba(255,255,255,.8); }
+
+/* Horarios */
+.horarios { margin-top: 34px; scroll-margin-top: 80px; }
+.sec-t.centro { justify-content: center; text-align: center; }
+.sec-t.centro .nota { display: block; margin-bottom: 2px; }
+.hor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+.hor { background: var(--blanco); border-radius: 20px; padding: 16px 18px; box-shadow: var(--sombra); border-top: 4px solid var(--mostaza); }
+.hor span { display: block; font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--salvia); }
+.hor b { display: block; margin-top: 6px; font: 400 26px/1 var(--titulo); letter-spacing: .02em; color: var(--verde); }
+
+/* Combo del día */
+.combo { margin-top: 22px; background: var(--blanco); border-radius: 26px; box-shadow: var(--sombra); overflow: hidden; position: relative; }
+.combo-cab { background: var(--verde); color: #fff; padding: 16px 20px 24px; clip-path: var(--rasgado, none); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.combo-cab .et { font-size: 11.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--mostaza); }
+.combo-cab h3 { margin: 2px 0 0; font: 400 34px/.95 var(--titulo); letter-spacing: .02em; }
+.combo-cab .chef-mini { width: 46px; flex: none; filter: brightness(0) invert(1); opacity: .9; }
+.combo ul { list-style: none; margin: 0; padding: 4px 20px 0; }
+.combo li { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1.5px dashed var(--linea); font-weight: 700; }
+.combo li::before { content: ""; width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--suave) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234E6147' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center / 14px no-repeat; }
+.combo-pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 20px 18px; flex-wrap: wrap; }
+.combo-pie .precio { background: #FDF0D2; color: #8a5a07; padding: 9px 16px; border-radius: 999px; font-size: 20px; }
+.combo-pie .consultar { background: var(--suave); padding: 9px 14px; border-radius: 999px; }
+
+/* Favorito de la casa */
+.favorito { margin-top: 30px; display: grid; gap: 18px; align-items: center; cursor: pointer; }
+@media (min-width: 700px) { .favorito { grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); gap: 34px; } }
+.mancha { position: relative; width: min(100%, 360px); aspect-ratio: 1; margin: 0 auto; }
+.mancha::before { content: ""; position: absolute; inset: 6% -4% -4% 6%; background: var(--mostaza); border-radius: 46% 54% 42% 58% / 55% 43% 57% 45%; animation: mancha 11s ease-in-out infinite reverse; }
+.mancha img { position: relative; width: 100%; height: 100%; object-fit: cover; border-radius: 58% 42% 55% 45% / 48% 60% 40% 52%; box-shadow: 0 18px 40px rgba(47,58,43,.22); animation: mancha 9s ease-in-out infinite; }
+.mancha .sello { position: absolute; left: -4px; top: 10%; background: var(--blanco); color: var(--verde); border-radius: 999px; padding: 8px 14px; font-weight: 800; font-size: 13px; box-shadow: var(--sombra); transform: rotate(-6deg); }
+@keyframes mancha { 0%, 100% { border-radius: 58% 42% 55% 45% / 48% 60% 40% 52%; } 33% { border-radius: 45% 55% 40% 60% / 58% 44% 56% 42%; } 66% { border-radius: 52% 48% 62% 38% / 42% 52% 48% 58%; } }
+.fav-tx .et { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--naranja); }
+.fav-tx .et::before, .fav-tx .et::after { content: ""; width: 24px; height: 2px; background: currentColor; opacity: .6; }
+.fav-tx h2 { margin: 8px 0 6px; font: 400 clamp(40px, 11vw, 60px)/.92 var(--titulo); color: var(--verde); letter-spacing: .01em; }
+.fav-tx p { margin: 0 0 14px; color: var(--gris); line-height: 1.5; }
+.fav-tx .fila-f { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+/* Filas con línea punteada hasta el precio */
+.filas .tl { display: flex; align-items: baseline; gap: 8px; }
+.filas .tl b { min-width: 0; }
+.filas .tl .pts { flex: 1; min-width: 14px; border-bottom: 2px dotted #d9d0b8; transform: translateY(-4px); }
+.filas .tl .precio { display: inline-block; margin: 0; flex: none; }
+
+/* Menú fijo arriba */
+.chips { position: sticky; top: 0; z-index: 25; background: var(--fondo); transition: box-shadow .2s; }
+.chips.pegado { box-shadow: 0 8px 18px -10px rgba(47,58,43,.35); }
+.chip.ir { background: var(--crema); box-shadow: none; border: 1.5px solid var(--linea); }
+.chip.ir.on { background: var(--mostaza); border-color: var(--mostaza); }
+.sec { scroll-margin-top: 78px; }
 
 /* Barra del pedido */
 .barra { position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 30; max-width: 560px; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 10px; border-radius: 22px; background: var(--verde); color: #fff; border: 0; box-shadow: 0 12px 30px rgba(29,33,27,.35); text-align: left; }
@@ -284,14 +340,30 @@ label.f { display: grid; gap: 5px; font-weight: 700; font-size: 14px; }
   <div class="cats-t"><h3>Categorías</h3></div>
   <div class="chips" id="chips" role="tablist" aria-label="Categorías"></div>
 
+  <section class="combo hide" id="combo" aria-label="Combo del día"></section>
+
   <section class="estrella hide" id="estrella" aria-label="Productos estrella"></section>
+
+  <section class="favorito hide" id="favorito" aria-label="El favorito de la casa"></section>
 
   <main id="menu"><p class="vacio">Cargando el menú…</p></main>
 
-  <footer>
-    <img src="img/logo-blanco.png" alt="Panadería Tino" width="120" height="64">
-    <div><div class="mano">¡Te esperamos!</div><p>Domicilios: <span id="telPie">097 891 1847</span></p></div>
-    <a href="admin.html">Editar menú</a>
+  <section class="horarios hide" id="horarios" aria-labelledby="horT">
+    <div class="sec-t centro"><div><span class="nota">te esperamos</span><h3 id="horT">Horarios</h3></div></div>
+    <div class="hor-grid" id="horGrid"></div>
+  </section>
+
+  <footer id="contacto">
+    <div class="pie-marca">
+      <img src="img/logo-blanco.png" alt="Panadería Tino" width="120" height="64">
+      <p class="mano">pan recién horneado, todos los días</p>
+    </div>
+    <div class="pie-datos">
+      <div class="hide" id="pDir"><span class="et">Dirección</span><a id="pDirA" target="_blank" rel="noopener"></a></div>
+      <div><span class="et">Pedidos y domicilios</span><a id="pWa" target="_blank" rel="noopener">WhatsApp</a><span class="tel-p" id="telPie">097 891 1847</span></div>
+      <div class="hide" id="pIg"><span class="et">Síguenos</span><a id="pIgA" target="_blank" rel="noopener"></a></div>
+    </div>
+    <div class="pie-fin"><span>© Panadería Tino</span><a href="admin.html">Editar menú</a></div>
   </footer>
 </div>
 

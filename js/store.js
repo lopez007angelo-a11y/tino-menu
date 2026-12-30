@@ -20,6 +20,19 @@
     visible: p.visible !== false, orden: Number(p.orden) || 0,
   });
   const cleanCat = c => ({ id: String(c.id), nombre: c.nombre || '', nota: c.nota || '', orden: Number(c.orden) || 0, visible: c.visible !== false });
+  const txt = (v, n = 200) => String(v ?? '').trim().slice(0, n);
+  const cleanAjustes = a => {
+    a = a && typeof a === 'object' ? a : {};
+    const c = a.combo && typeof a.combo === 'object' ? a.combo : {};
+    const pr = c.precio === null || c.precio === '' || c.precio === undefined || isNaN(Number(c.precio)) ? null : Math.max(0, Number(c.precio));
+    return {
+      direccion: txt(a.direccion), mapa: /^https:\/\//.test(a.mapa || '') ? txt(a.mapa, 500) : '',
+      instagram: txt(a.instagram, 60).replace(/^@|^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, ''),
+      horarios: (Array.isArray(a.horarios) ? a.horarios : []).map(h => ({ dias: txt(h?.dias, 60), horas: txt(h?.horas, 60) })).filter(h => h.dias || h.horas).slice(0, 8),
+      combo: { visible: !!c.visible, titulo: txt(c.titulo, 60), items: (Array.isArray(c.items) ? c.items : []).map(x => txt(x, 80)).filter(Boolean).slice(0, 8), precio: pr },
+      favorito: txt(a.favorito, 80),
+    };
+  };
   const sortBy = (a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es');
 
   function readDemo() { try { return JSON.parse(localStorage.getItem(DEMO_KEY) || 'null'); } catch { return null; } }
@@ -30,16 +43,18 @@
     await ready;
     let d;
     if (live) {
-      const [c, p] = await Promise.all([
+      const [c, p, a] = await Promise.all([
         sb.from('tino_categorias').select('*'),
         sb.from('tino_productos').select('*'),
+        sb.from('tino_ajustes').select('datos').eq('id', 1).maybeSingle(),
       ]);
       if (c.error) throw c.error; if (p.error) throw p.error;
-      d = { categorias: c.data, productos: p.data };
+      d = { categorias: c.data, productos: p.data, ajustes: a.error ? {} : a.data?.datos };
     } else {
       d = readDemo() || await seed();
+      if (!d.ajustes) d.ajustes = (await seed()).ajustes;
     }
-    return { categorias: d.categorias.map(cleanCat).sort(sortBy), productos: d.productos.map(clean).sort(sortBy) };
+    return { categorias: d.categorias.map(cleanCat).sort(sortBy), productos: d.productos.map(clean).sort(sortBy), ajustes: cleanAjustes(d.ajustes) };
   }
 
   // Demo: muta la copia local completa
@@ -79,6 +94,13 @@
     else await demoMutate(d => { d.categorias = d.categorias.filter(x => x.id !== id); });
   }
 
+  async function saveAjustes(a) {
+    const datos = cleanAjustes(a);
+    if (live) { const { error } = await sb.from('tino_ajustes').upsert({ id: 1, datos, actualizado: new Date().toISOString() }); if (error) throw error; }
+    else await demoMutate(d => { d.ajustes = datos; });
+    return datos;
+  }
+
   // Reduce la foto en el navegador antes de subirla (máx. 1200 px, JPEG)
   async function shrink(file, max = 1200, q = 0.82) {
     const url = URL.createObjectURL(file);
@@ -115,7 +137,8 @@
     await ready.catch(() => {});
     if (live) {
       sb.channel('tino-menu').on('postgres_changes', { event: '*', schema: 'public', table: 'tino_productos' }, cb)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'tino_categorias' }, cb).subscribe();
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'tino_categorias' }, cb)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'tino_ajustes' }, cb).subscribe();
     } else addEventListener('storage', e => { if (e.key === DEMO_KEY) cb(); });
   }
 
@@ -123,5 +146,5 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safeSrc = s => { s = String(s || ''); return /^(https:\/\/|img\/|data:image\/)/.test(s) ? s : ''; };
 
-  window.TinoStore = { live, ready, cfg, load, saveProduct, patchProduct, deleteProduct, saveCategory, deleteCategory, uploadPhoto, auth, resetDemo, onChange, money, esc, safeSrc };
+  window.TinoStore = { live, ready, cfg, load, saveProduct, patchProduct, deleteProduct, saveCategory, deleteCategory, saveAjustes, uploadPhoto, auth, resetDemo, onChange, money, esc, safeSrc };
 })();

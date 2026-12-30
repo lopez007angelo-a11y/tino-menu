@@ -2008,5 +2008,26 @@
    "visible": true,
    "orden": 430
   }
- ]
+ ],
+ "ajustes": {
+  "direccion": "Av. de los Nogales y Los Robles, Quito",
+  "mapa": "https://www.google.com/maps/search/?api=1&query=Panader%C3%ADa%20Tino%2C%20Av.%20de%20los%20Nogales%20y%20Los%20Robles%2C%20Quito",
+  "instagram": "panaderia_tino_",
+  "horarios": [
+   {
+    "dias": "Jueves a domingo",
+    "horas": "Menú nocturno"
+   }
+  ],
+  "combo": {
+   "visible": true,
+   "titulo": "Desayuno Tino",
+   "items": [
+    "2 cachitos de jamón y queso",
+    "Café con leche"
+   ],
+   "precio": null
+  },
+  "favorito": "p039"
+ }
 }

@@ -53,6 +53,7 @@ textarea.campo { resize: vertical; }
 .acc .btn { min-height: 40px; padding: 0 14px; }
 
 dialog { border: 0; padding: 0; border-radius: 20px; width: min(640px, calc(100% - 20px)); max-height: 92vh; background: var(--papel); color: var(--tinta); }
+.sub-d { margin: 10px 0 -4px; font: 400 24px/1 var(--titulo); color: var(--verde); letter-spacing: .02em; }
 dialog::backdrop { background: rgba(29,33,27,.55); }
 .hoja { position: relative; padding: 20px 18px 22px; display: grid; gap: 14px; }
 .hoja h2 { margin: 0; font: 400 38px/1 var(--titulo); color: var(--verde); }
@@ -115,6 +116,7 @@ label.f { display: grid; gap: 4px; font-weight: 700; font-size: 14px; }
       <select class="campo" id="fcat" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option></select>
       <label class="chk"><input type="checkbox" id="sinPrecio"> Solo sin precio</label>
       <button class="btn claro" type="button" id="verCats">Categorías</button>
+      <button class="btn claro" type="button" id="verLocal">Datos del local</button>
     </div>
     <p class="resumen" id="resumen"></p>
     <div id="lista"></div>
@@ -173,6 +175,31 @@ label.f { display: grid; gap: 4px; font-weight: 700; font-size: 14px; }
       <button class="btn claro" type="button" id="cNueva">+ Nueva categoría</button>
       <div class="der"><button class="btn" type="submit">Guardar categorías</button></div>
     </div>
+  </form>
+</dialog>
+
+<dialog id="dLocal" aria-labelledby="dLocalT">
+  <form class="hoja" id="fLocal">
+    <button class="cerrar" type="button" data-cerrar aria-label="Cerrar">×</button>
+    <h2 id="dLocalT">Datos del local</h2>
+    <label class="f">Dirección<input class="campo" id="aDir" maxlength="200" placeholder="Av. de los Nogales y Los Robles, Quito"></label>
+    <label class="f">Enlace de Google Maps (opcional)<input class="campo" id="aMapa" type="url" maxlength="500" placeholder="https://maps.app.goo.gl/…"></label>
+    <label class="f">Instagram<input class="campo" id="aIg" maxlength="60" placeholder="@panaderia_tino_"></label>
+    <label class="f">Horarios<textarea class="campo" id="aHor" rows="4" placeholder="Lunes a viernes | 07:00 a 20:00&#10;Jueves a domingo | Menú nocturno"></textarea></label>
+    <p class="ayuda" style="margin:-6px 0 0">Un horario por línea: días, una barra | y las horas. Si lo dejas vacío, no se muestra.</p>
+
+    <h3 class="sub-d">Combo del día</h3>
+    <label class="chk"><input type="checkbox" id="cVis"> Mostrar el combo en el menú</label>
+    <div class="dos">
+      <label class="f">Nombre del combo<input class="campo" id="cTit" maxlength="60" placeholder="Desayuno Tino"></label>
+      <label class="f">Precio ($)<input class="campo" id="cPrecio" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Sin precio"></label>
+    </div>
+    <label class="f">Qué incluye<textarea class="campo" id="cItems" rows="3" placeholder="Un producto por línea"></textarea></label>
+
+    <h3 class="sub-d">El favorito de la casa</h3>
+    <label class="f">Producto (necesita foto)<select class="campo" id="aFav"></select></label>
+
+    <div class="pie-d"><span></span><div class="der"><button class="btn" type="submit">Guardar datos</button></div></div>
   </form>
 </dialog>
 

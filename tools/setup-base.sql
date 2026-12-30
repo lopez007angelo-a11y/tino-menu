@@ -70,6 +70,21 @@ create policy "tino prod leer"   on public.tino_productos  for select using (tru
 create policy "tino prod editar" on public.tino_productos  for all to authenticated
   using (public.tino_es_admin()) with check (public.tino_es_admin());
 
+-- 2b) Datos del local: dirección, horarios, Instagram, combo del día y favorito
+create table if not exists public.tino_ajustes (
+  id          int primary key default 1 check (id = 1),
+  datos       jsonb not null default '{}'::jsonb,
+  actualizado timestamptz default now()
+);
+alter table public.tino_ajustes enable row level security;
+grant select on public.tino_ajustes to anon, authenticated;
+grant insert, update on public.tino_ajustes to authenticated;
+drop policy if exists "tino ajustes leer" on public.tino_ajustes;
+drop policy if exists "tino ajustes editar" on public.tino_ajustes;
+create policy "tino ajustes leer"   on public.tino_ajustes for select using (true);
+create policy "tino ajustes editar" on public.tino_ajustes for all to authenticated
+  using (public.tino_es_admin()) with check (public.tino_es_admin());
+
 -- 3) Fotos (bucket público para ver, solo admins suben/borran)
 insert into storage.buckets (id, name, public)
 values ('tino-fotos', 'tino-fotos', true)
@@ -92,4 +107,5 @@ create policy "tino fotos borrar"  on storage.objects for delete to authenticate
 do $$ begin
   begin alter publication supabase_realtime add table public.tino_productos; exception when others then null; end;
   begin alter publication supabase_realtime add table public.tino_categorias; exception when others then null; end;
+  begin alter publication supabase_realtime add table public.tino_ajustes; exception when others then null; end;
 end $$;

@@ -67,13 +67,24 @@ const productos = cats.flatMap(c => c.items.map((p, i) => ({
   destacado: !!p.destacado, disponible: true, visible: true, orden: (i + 1) * 10,
 })));
 const root = path.join(__dirname, '..');
-fs.writeFileSync(path.join(root, 'data/menu.json'), JSON.stringify({ categorias, productos }, null, 1));
+// Datos del local (se editan en el panel → "Datos del local"). El horario aún no lo tenemos: solo el del menú nocturno.
+const DIR = 'Av. de los Nogales y Los Robles, Quito';
+const ajustes = {
+  direccion: DIR,
+  mapa: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Panadería Tino, ' + DIR),
+  instagram: 'panaderia_tino_',
+  horarios: [{ dias: 'Jueves a domingo', horas: 'Menú nocturno' }],
+  combo: { visible: true, titulo: 'Desayuno Tino', items: ['2 cachitos de jamón y queso', 'Café con leche'], precio: null },
+  favorito: (productos.find(p => p.nombre === 'Cachitos de jamón y queso') || {}).id || '',
+};
+fs.writeFileSync(path.join(root, 'data/menu.json'), JSON.stringify({ categorias, productos, ajustes }, null, 1));
 const q = v => v === null || v === undefined || v === '' ? 'null' : typeof v === 'number' || typeof v === 'boolean' ? String(v) : `'${String(v).replace(/'/g, "''")}'`;
 const sql = fs.readFileSync(path.join(__dirname, 'setup-base.sql'), 'utf8')
   + '\n-- Productos iniciales (de la lista de productos)\n'
   + 'insert into public.tino_categorias (id, nombre, nota, orden, visible) values\n'
   + categorias.map(c => `(${[c.id, c.nombre, c.nota, c.orden, c.visible].map(q).join(', ')})`).join(',\n') + '\non conflict (id) do nothing;\n\n'
   + 'insert into public.tino_productos (id, categoria, grupo, nombre, descripcion, precio, foto, destacado, disponible, visible, orden) values\n'
-  + productos.map(p => `(${[p.id, p.categoria, p.grupo, p.nombre, p.descripcion, p.precio, p.foto, p.destacado, p.disponible, p.visible, p.orden].map(q).join(', ')})`).join(',\n') + '\non conflict (id) do nothing;\n';
+  + productos.map(p => `(${[p.id, p.categoria, p.grupo, p.nombre, p.descripcion, p.precio, p.foto, p.destacado, p.disponible, p.visible, p.orden].map(q).join(', ')})`).join(',\n') + '\non conflict (id) do nothing;\n\n'
+  + `insert into public.tino_ajustes (id, datos) values (1, ${q(JSON.stringify(ajustes))}::jsonb)\non conflict (id) do nothing;\n`;
 fs.writeFileSync(path.join(root, 'supabase/setup.sql'), sql);
 console.log(categorias.length, 'categorías,', productos.length, 'productos');

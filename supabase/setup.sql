@@ -70,6 +70,21 @@ create policy "tino prod leer"   on public.tino_productos  for select using (tru
 create policy "tino prod editar" on public.tino_productos  for all to authenticated
   using (public.tino_es_admin()) with check (public.tino_es_admin());
 
+-- 2b) Datos del local: dirección, horarios, Instagram, combo del día y favorito
+create table if not exists public.tino_ajustes (
+  id          int primary key default 1 check (id = 1),
+  datos       jsonb not null default '{}'::jsonb,
+  actualizado timestamptz default now()
+);
+alter table public.tino_ajustes enable row level security;
+grant select on public.tino_ajustes to anon, authenticated;
+grant insert, update on public.tino_ajustes to authenticated;
+drop policy if exists "tino ajustes leer" on public.tino_ajustes;
+drop policy if exists "tino ajustes editar" on public.tino_ajustes;
+create policy "tino ajustes leer"   on public.tino_ajustes for select using (true);
+create policy "tino ajustes editar" on public.tino_ajustes for all to authenticated
+  using (public.tino_es_admin()) with check (public.tino_es_admin());
+
 -- 3) Fotos (bucket público para ver, solo admins suben/borran)
 insert into storage.buckets (id, name, public)
 values ('tino-fotos', 'tino-fotos', true)
@@ -92,6 +107,7 @@ create policy "tino fotos borrar"  on storage.objects for delete to authenticate
 do $$ begin
   begin alter publication supabase_realtime add table public.tino_productos; exception when others then null; end;
   begin alter publication supabase_realtime add table public.tino_categorias; exception when others then null; end;
+  begin alter publication supabase_realtime add table public.tino_ajustes; exception when others then null; end;
 end $$;
 
 -- Productos iniciales (de la lista de productos)
@@ -257,4 +273,7 @@ insert into public.tino_productos (id, categoria, grupo, nombre, descripcion, pr
 ('p148', 'despensa', 'Condimentos', 'Canela en rama 4 g', null, null, null, false, true, true, 410),
 ('p149', 'despensa', 'Condimentos', 'Clavo de olor Condimensa 6 g', null, null, null, false, true, true, 420),
 ('p150', 'despensa', 'Condimentos', 'Orégano Condimensa 8 g', null, null, null, false, true, true, 430)
+on conflict (id) do nothing;
+
+insert into public.tino_ajustes (id, datos) values (1, '{"direccion":"Av. de los Nogales y Los Robles, Quito","mapa":"https://www.google.com/maps/search/?api=1&query=Panader%C3%ADa%20Tino%2C%20Av.%20de%20los%20Nogales%20y%20Los%20Robles%2C%20Quito","instagram":"panaderia_tino_","horarios":[{"dias":"Jueves a domingo","horas":"Menú nocturno"}],"combo":{"visible":true,"titulo":"Desayuno Tino","items":["2 cachitos de jamón y queso","Café con leche"],"precio":null},"favorito":"p039"}'::jsonb)
 on conflict (id) do nothing;

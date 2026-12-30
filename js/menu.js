@@ -2,7 +2,7 @@
 {
   const S = window.TinoStore, cfg = S.cfg, esc = S.esc, $ = id => document.getElementById(id);
   const CART_KEY = 'tino-pedido-v1', CAT_KEY = 'tino-cat';
-  let data = { categorias: [], productos: [] }, cart = {}, query = '', cat = '', detId = null, detN = 1;
+  let data = { categorias: [], productos: [], ajustes: {} }, cart = {}, query = '', cat = '', detId = null, detN = 1;
 
   try { cart = JSON.parse(localStorage.getItem(CART_KEY) || '{}') || {}; cat = sessionStorage.getItem(CAT_KEY) || ''; } catch { cart = {}; }
   const saveCart = () => { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch { } };
@@ -68,7 +68,7 @@
     const src = S.safeSrc(p.foto);
     return `<li class="${p.disponible ? '' : 'no'}" data-ver="${esc(p.id)}">
       <span class="ic">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : ico(icon)}</span>
-      <span class="tx"><b>${esc(p.nombre)}</b>${p.descripcion ? `<span>${esc(p.descripcion)}</span>` : ''}${precio(p)}</span>
+      <span class="tx"><span class="tl"><b>${esc(p.nombre)}</b>${p.precio !== null ? `<i class="pts" aria-hidden="true"></i>${precio(p)}` : ''}</span>${p.descripcion ? `<span>${esc(p.descripcion)}</span>` : ''}</span>
       <span data-ctl="${esc(p.id)}">${control(p)}</span></li>`;
   }
 
@@ -100,7 +100,7 @@
   let est = 0, estKey = '', estVisto = false, estT = [];
   {
     const pts = []; for (let i = 0; i <= 28; i++) pts.push(`${(100 - i * 100 / 28).toFixed(2)}% calc(100% - ${(i % 2 ? 6 + Math.random() * 10 : Math.random() * 5).toFixed(1)}px)`);
-    $('estrella').style.setProperty('--rasgado', `polygon(0 0, 100% 0, ${pts.join(', ')})`);
+    document.documentElement.style.setProperty('--rasgado', `polygon(0 0, 100% 0, ${pts.join(', ')})`);
   }
   const estrellas = () => ESTRELLAS.map(e => ({ e, p: data.productos.find(p => p.visible && norm(p.nombre) === norm(e.nombre)) }))
     .filter(x => x.p && cats().some(c => c.id === x.p.categoria) && (!cat || x.p.categoria === cat));
@@ -183,7 +183,9 @@
     const cs = cats();
     if (cat && !cs.some(c => c.id === cat)) cat = '';
     $('chips').innerHTML = [`<button type="button" class="chip${cat ? '' : ' on'}" data-cat="" role="tab" aria-selected="${!cat}"><span class="ic">${ico('todo')}</span>Todo</button>`]
-      .concat(cs.map(c => `<button type="button" class="chip${cat === c.id ? ' on' : ''}" data-cat="${esc(c.id)}" role="tab" aria-selected="${cat === c.id}"><span class="ic">${ico(iconOf(c))}</span>${esc(c.nombre)}</button>`)).join('');
+      .concat(cs.map(c => `<button type="button" class="chip${cat === c.id ? ' on' : ''}" data-cat="${esc(c.id)}" role="tab" aria-selected="${cat === c.id}"><span class="ic">${ico(iconOf(c))}</span>${esc(c.nombre)}</button>`))
+      .concat(data.ajustes.horarios?.length ? [`<button type="button" class="chip ir" data-ir="horarios">Horarios</button>`] : [])
+      .concat([`<button type="button" class="chip ir" data-ir="contacto">Contacto</button>`]).join('');
 
     // Banner: primer producto destacado con foto
     const top = cs.flatMap(c => data.productos.filter(p => p.categoria === c.id && p.visible && p.destacado && S.safeSrc(p.foto)))[0];
@@ -198,17 +200,74 @@
     const q = norm(query.trim());
     if (q) {
       const hits = data.productos.filter(p => p.visible && cs.some(c => c.id === p.categoria) && norm(p.nombre + ' ' + p.descripcion + ' ' + p.grupo).includes(q));
-      renderEstrella(false);
+      renderEstrella(false); renderCombo(false); renderFavorito(false);
       $('menu').innerHTML = hits.length ? cs.map(c => ({ c, items: hits.filter(p => p.categoria === c.id) })).filter(x => x.items.length).map(x => seccion(x.c, x.items, false)).join('')
         : `<p class="vacio">No encontramos “${esc(query)}”. Prueba con otra palabra.</p>`;
       revelar($('menu'));
       return;
     }
     const lista = cat ? cs.filter(c => c.id === cat) : cs;
-    renderEstrella(true);
+    renderEstrella(true); renderCombo(!cat); renderFavorito(!cat);
     $('menu').innerHTML = lista.map(c => seccion(c, data.productos.filter(p => p.visible && p.categoria === c.id), !cat)).join('') || '<p class="vacio">El menú está vacío por ahora.</p>';
     revelar($('menu'));
+    espiar();
   }
+
+  // ---- Combo del día, favorito, horarios y contacto (se editan en el panel → Datos del local) ----
+  const COMBO_ID = 'combo-del-dia';
+  function renderCombo(mostrar) {
+    const p = byId(COMBO_ID), cb = data.ajustes.combo, box = $('combo');
+    const ok = mostrar && p && cb.visible && cb.items.length;
+    box.classList.toggle('hide', !ok);
+    if (!ok) return;
+    box.innerHTML = `<div class="combo-cab"><div><span class="et">Combo del día</span><h3>${esc(cb.titulo || 'Combo del día')}</h3></div><img class="chef-mini" src="img/chef.png" alt=""></div>
+      <ul>${cb.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      <div class="combo-pie">${p.precio !== null ? precio(p) : '<span class="consultar">Precio por confirmar</span>'}<span data-ctl="${esc(p.id)}" data-largo>${control(p, true)}</span></div>`;
+  }
+  function renderFavorito(mostrar) {
+    const p = data.productos.find(x => x.id === data.ajustes.favorito && x.visible), box = $('favorito');
+    const src = p && S.safeSrc(p.foto), ok = mostrar && p && src && cats().some(c => c.id === p.categoria);
+    box.classList.toggle('hide', !ok);
+    if (!ok) return;
+    box.dataset.ver = p.id;
+    box.innerHTML = `<div class="mancha"><img src="${esc(src)}" alt="${esc(p.nombre)}" loading="lazy"><span class="sello">★ Hecho en casa</span></div>
+      <div class="fav-tx"><span class="et">El favorito de la casa</span><h2>${esc(p.nombre)}</h2>${p.descripcion ? `<p>${esc(p.descripcion)}</p>` : `<p>${esc(catOf(p)?.nota || 'Recién horneado en Tino.')}</p>`}
+        <div class="fila-f">${precio(p)}<span data-ctl="${esc(p.id)}" data-largo>${control(p, true)}</span></div></div>`;
+  }
+  function renderLocal() {
+    const a = data.ajustes;
+    $('horarios').classList.toggle('hide', !a.horarios.length);
+    $('horGrid').innerHTML = a.horarios.map(h => `<div class="hor"><span>${esc(h.dias)}</span><b>${esc(h.horas)}</b></div>`).join('');
+    $('pDir').classList.toggle('hide', !a.direccion);
+    $('pDirA').textContent = a.direccion;
+    $('pDirA').href = a.mapa || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(a.direccion);
+    $('pIg').classList.toggle('hide', !a.instagram);
+    $('pIgA').textContent = '@' + a.instagram;
+    $('pIgA').href = 'https://www.instagram.com/' + encodeURIComponent(a.instagram) + '/';
+  }
+
+  // ---- Menú fijo: marca la sección que estás viendo ----
+  const stickyH = () => $('chips').getBoundingClientRect().height;
+  function irA(el) { if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - stickyH() - 10, behavior: quieto ? 'auto' : 'smooth' }); }
+  let spyRaf = 0, chipOn = null;
+  function espiar() {
+    cancelAnimationFrame(spyRaf);
+    spyRaf = requestAnimationFrame(() => {
+      const ch = $('chips'), lim = ch.getBoundingClientRect().bottom + 70;
+      ch.classList.toggle('pegado', ch.getBoundingClientRect().top <= 1 && scrollY > 200);
+      if (query) return;
+      let act = cat ? `[data-cat="${CSS.escape(cat)}"]` : '[data-cat=""]';
+      const partes = [...(cat ? [] : document.querySelectorAll('#menu .sec')), $('horarios'), $('contacto')].filter(el => el && !el.classList.contains('hide'));
+      for (const el of partes) if (el.getBoundingClientRect().top < lim) act = el.id === 'horarios' || el.id === 'contacto' ? `[data-ir="${el.id}"]` : `[data-cat="${CSS.escape(el.id.slice(2))}"]`;
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4 && $('contacto')) act = '[data-ir="contacto"]';
+      const b = ch.querySelector(act);
+      if (!b || b === chipOn && b.classList.contains('on')) return;
+      ch.querySelectorAll('.chip.on').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-selected', 'false'); });
+      b.classList.add('on'); b.setAttribute('aria-selected', 'true'); chipOn = b;
+      ch.scrollLeft = b.offsetLeft - ch.clientWidth / 2 + b.offsetWidth / 2;
+    });
+  }
+  addEventListener('scroll', espiar, { passive: true });
 
   function refreshControls() {
     document.querySelectorAll('[data-ctl]').forEach(el => { const p = byId(el.dataset.ctl); if (p) el.innerHTML = control(p, el.hasAttribute('data-largo')); });
@@ -295,12 +354,17 @@
       return;
     }
     if (m) { cart[m.dataset.menos] = (cart[m.dataset.menos] || 0) - 1; updateCart(); return; }
+    const ir = e.target.closest('[data-ir]');
+    if (ir) { irA($(ir.dataset.ir)); return; }
+    if (c && !cat && !query && c.closest('#chips')) {
+      if (c.dataset.cat) irA($('s-' + c.dataset.cat)); else irA($('chips').previousElementSibling);
+      return;
+    }
     if (c) {
       cat = c.dataset.cat; try { sessionStorage.setItem(CAT_KEY, cat); } catch { }
       if (query) { query = ''; $('q').value = ''; $('qx').classList.add('hide'); }
       render(); refreshControls();
-      $('chips').querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-      if (c.closest('.sec-t')) $('chips').scrollIntoView({ block: 'start', behavior: 'smooth' });
+      irA($('chips').previousElementSibling);
       return;
     }
     if (v && !e.target.closest('button, a')) abrirDetalle(v.dataset.ver);
@@ -317,7 +381,12 @@
   $('qx').addEventListener('click', () => { $('q').value = ''; query = ''; $('qx').classList.add('hide'); render(); $('q').focus(); });
 
   async function refresh() {
-    try { data = await S.load(); render(); updateCart(); }
+    try {
+      data = await S.load();
+      const cb = data.ajustes.combo;
+      if (cb.visible && cb.items.length) data.productos.push({ id: COMBO_ID, categoria: '', grupo: '', nombre: 'Combo: ' + (cb.titulo || 'del día'), descripcion: cb.items.join(' + '), precio: cb.precio, foto: '', destacado: false, disponible: true, visible: false, orden: 0 });
+      renderLocal(); render(); updateCart();
+    }
     catch (err) { $('menu').innerHTML = `<p class="vacio">No pudimos cargar el menú (${esc(err.message || err)}). Escríbenos al ${esc(cfg.telefonoVisible)}.</p>`; }
   }
   let rt; S.onChange(() => { clearTimeout(rt); rt = setTimeout(refresh, 400); });
