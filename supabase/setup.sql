@@ -112,7 +112,7 @@ end $$;
 
 -- Productos iniciales (de la lista de productos)
 insert into public.tino_categorias (id, nombre, nota, orden, visible) values
-('pan-de-jamon', 'Pan de jamón', 'La especialidad de la casa', 10, true),
+('pan-de-jamon', 'Temporada navideña', 'Pan de jamón · solo por estas fiestas', 10, true),
 ('venezolanos', 'Productos venezolanos', 'El sabor de Venezuela en Quito', 15, true),
 ('panaderia', 'Panadería', 'Recién horneado', 20, true),
 ('pasteleria', 'Pastelería', null, 30, true),

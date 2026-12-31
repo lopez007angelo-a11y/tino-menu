@@ -24,7 +24,7 @@
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---- Tino con la bandeja ----
-  const FRASES = ['¡Recién horneado!', '¡Prueba el pan de jamón!', '¿Un cafecito?', '¡Buen provecho!'];
+  const FRASES = ['¡Recién horneado!', '¡Prueba los cachitos!', '¿Un cafecito?', '¡Buen provecho!'];
   let fi = 0, bt;
   function decir() {
     const b = $('burbuja'); b.textContent = FRASES[fi++ % FRASES.length]; b.classList.add('on');
@@ -123,6 +123,7 @@
     { nombre: 'Club house', pre: 'Nuestro', titulo: 'Club house', post: 'completo', img: 'club', w: 600, h: 952, ancho: 58, k: .36,
       capas: [[0, 72], [72, 143, 'Jamón y queso', 'L'], [143, 239, 'Tomate y lechuga', 'R'], [239, 334], [334, 430, 'Pollo a la plancha y salsas', 'R'], [430, 525, 'Huevo frito', 'L'], [525, 605], [605, 780, 'Jamón, queso y salsas', 'R'], [780, 952, 'Papas fritas', 'L']] },
   ];
+  const PAD_CAPA = 16; // px de borde suave en img/capas/*.webp
   let est = 0, estKey = '', estVisto = false, estT = [];
   {
     const pts = []; for (let i = 0; i <= 28; i++) pts.push(`${(100 - i * 100 / 28).toFixed(2)}% calc(100% - ${(i % 2 ? 6 + Math.random() * 10 : Math.random() * 5).toFixed(1)}px)`);
@@ -146,8 +147,10 @@
       ${lista.length > 1 ? `<div class="est-tabs" role="tablist" aria-label="Productos estrella">${lista.map((x, i) => `<button type="button" data-est="${i}" class="${i === est ? 'on' : ''}" role="tab" aria-selected="${i === est}">${esc(x.p.nombre)}</button>`).join('')}</div>` : ''}
       <div class="escena" id="escena" role="img" aria-label="${esc(p.nombre)} por capas: ${esc(e.capas.filter(x => x[2]).map(x => x[2]).join(', '))}">
         <div class="pila oculto armado" id="pila" style="aspect-ratio:${e.w}/${e.h}">${e.capas.map(([y0, y1], i) => {
-          const centro = (y0 + y1) / 2 / e.h, arm = ((.5 - centro) * e.k * e.h / (y1 - y0) * 100).toFixed(1);
-          return `<div class="capa" style="top:${(y0 / e.h * 100).toFixed(3)}%;height:${((y1 - y0) / e.h * 100).toFixed(3)}%;z-index:${n - i};--arm:${arm}%;--dd:${(n - 1 - i) * 110}ms;--fd:${(i * -.42).toFixed(2)}s"><img src="img/capas/${e.img}-${i + 1}.webp" alt=""></div>`;
+          // Cada imagen trae PAD_CAPA px extra arriba y abajo que se desvanecen: así no se ve una línea en el corte cuando las capas flotan.
+          const t0 = y0 - PAD_CAPA, alto = y1 - y0 + 2 * PAD_CAPA;
+          const centro = (y0 + y1) / 2 / e.h, arm = ((.5 - centro) * e.k * e.h / alto * 100).toFixed(1);
+          return `<div class="capa" style="top:${(t0 / e.h * 100).toFixed(3)}%;height:${(alto / e.h * 100).toFixed(3)}%;z-index:${n - i};--arm:${arm}%;--dd:${(n - 1 - i) * 110}ms;--fd:${(i * -.42).toFixed(2)}s"><img src="img/capas/${e.img}-${i + 1}.webp" alt=""></div>`;
         }).join('')}</div>
         ${e.capas.map(([y0, y1, t, lado]) => t ? `<div class="etq ${lado}" style="top:${((y0 + y1) / 2 / e.h * 100).toFixed(2)}%;--ed:${k++ * 140}ms"><span>${esc(t)}</span><svg viewBox="0 0 40 18" aria-hidden="true"><path d="M2 3c12-1 25 2 34 11M36 14l-8-1.5M36 14l-1.5-8"/></svg></div>` : '').join('')}
       </div>
@@ -220,7 +223,8 @@
     $('oferta').classList.toggle('hide', !top || !!query || !!cat);
     if (top) {
       $('oferta').dataset.ver = top.id;
-      $('oferta').innerHTML = `<div><span class="et">${esc(catOf(top)?.nota || 'Especialidad de la casa')}</span><h2>${esc(top.nombre)}</h2>
+      const esTemp = tmp.visible && tmp.ids.includes(top.id);
+      $('oferta').innerHTML = `<div><span class="et">${esc(esTemp ? (tmp.titulo || 'De temporada') : (catOf(top)?.nota || 'Recién horneado'))}</span><h2>${esc(top.nombre)}</h2>
         <p>${top.precio !== null ? 'Desde ' + esc(S.money(top.precio)) : 'Recién horneado en Tino'}</p><span class="ver">Pedir ahora</span></div>
         <span class="ofoto"><img src="${esc(S.safeSrc(top.foto))}" alt="${esc(top.nombre)}"></span><span class="mano">¡del horno!</span>`;
     }
@@ -406,6 +410,8 @@
   async function refresh() {
     try {
       data = await S.load();
+      const tp = data.ajustes.temporada;
+      if (!tp.visible) data.productos.forEach(p => { if (tp.ids.includes(p.id)) p.visible = false; });
       const cb = data.ajustes.combo;
       if (cb.visible && cb.items.length) data.productos.push({ id: COMBO_ID, categoria: '', grupo: '', nombre: 'Combo: ' + (cb.titulo || 'del día'), descripcion: cb.items.join(' + '), precio: cb.precio, foto: '', destacado: false, disponible: true, visible: false, orden: 0 });
       renderLocal(); render(); updateCart();

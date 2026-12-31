@@ -2,8 +2,8 @@
  "categorias": [
   {
    "id": "pan-de-jamon",
-   "nombre": "Pan de jamón",
-   "nota": "La especialidad de la casa",
+   "nombre": "Temporada navideña",
+   "nota": "Pan de jamón · solo por estas fiestas",
    "orden": 10,
    "visible": true
   },

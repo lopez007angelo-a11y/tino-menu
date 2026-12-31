@@ -152,7 +152,7 @@ label.f { display: grid; gap: 4px; font-weight: 700; font-size: 14px; }
     </div>
     <div class="opciones">
       <label class="chk"><input type="checkbox" id="pDest"> En la página principal (panes principales)</label>
-      <label class="chk"><input type="checkbox" id="pTemp"> De temporada (sale primero en la principal)</label>
+      <label class="chk"><input type="checkbox" id="pTemp"> De temporada (sale primero y se oculta al terminar la temporada)</label>
       <label class="chk"><input type="checkbox" id="pDisp"> Disponible</label>
       <label class="chk"><input type="checkbox" id="pVis"> Visible en el menú</label>
     </div>
@@ -198,7 +198,8 @@ label.f { display: grid; gap: 4px; font-weight: 700; font-size: 14px; }
     <label class="f">Qué incluye<textarea class="campo" id="cItems" rows="3" placeholder="Un producto por línea"></textarea></label>
 
     <h3 class="sub-d">De temporada</h3>
-    <label class="chk"><input type="checkbox" id="tVis"> Mostrar la sección de temporada en la principal</label>
+    <label class="chk"><input type="checkbox" id="tVis"> Temporada activa</label>
+    <p class="ayuda" style="margin:-6px 0 0">Al desactivarla, los productos marcados "De temporada" (como el pan de jamón) se ocultan de todo el menú. Vuelven solos cuando la actives otra vez.</p>
     <div class="dos">
       <label class="f">Título<input class="campo" id="tTit" maxlength="60" placeholder="Temporada navideña"></label>
       <label class="f">Frase<input class="campo" id="tNota" maxlength="120" placeholder="Solo por estas fiestas"></label>

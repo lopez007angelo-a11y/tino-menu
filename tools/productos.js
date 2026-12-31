@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const C = (id, nombre, nota, items) => ({ id, nombre, nota, items });
 const P = (nombre, o = {}) => ({ nombre, ...o });
 const cats = [
-  C('pan-de-jamon', 'Pan de jamón', 'La especialidad de la casa', [
+  C('pan-de-jamon', 'Temporada navideña', 'Pan de jamón · solo por estas fiestas', [
     P('Pan de jamón tradicional', { foto: 'img/pan-jamon-hero.jpg', destacado: true }),
     P('Pan de jamón especial', { foto: 'img/pan-jamon-cortado.jpg', destacado: true }),
     P('Pan de jamón mediano', { foto: 'img/pan-jamon-fila.jpg', destacado: true }),
