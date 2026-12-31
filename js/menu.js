@@ -348,10 +348,17 @@
     $('detTag').innerHTML = `${ico(c ? iconOf(c) : 'pan')}${esc(c ? c.nombre : '')}${p.grupo ? ' · ' + esc(p.grupo) : ''}`;
     $('detN').textContent = p.nombre;
     $('detP').textContent = p.precio !== null ? S.money(p.precio) : 'Precio por confirmar';
-    $('detP').style.fontSize = p.precio !== null ? '' : '16px';
+    $('detP').style.fontSize = p.precio !== null ? '' : '15px';
     $('detD').textContent = p.descripcion || (c?.nota ? c.nota + '.' : '');
+    const otros = data.productos.filter(x => x.visible && x.categoria === p.categoria && x.id !== p.id)
+      .sort((a, b) => !!S.safeSrc(b.foto) - !!S.safeSrc(a.foto)).slice(0, 4);
+    $('detOtros').innerHTML = otros.length && c ? `<h3>También en ${esc(c.nombre)}</h3><ul>${otros.map(x => {
+      const s = S.safeSrc(x.foto);
+      return `<li data-ver="${esc(x.id)}"><span class="mini">${s ? `<img src="${esc(s)}" alt="" loading="lazy">` : ico(iconOf(c))}</span><b>${esc(x.nombre)}</b>${precio(x)}</li>`;
+    }).join('')}</ul>` : '';
     pintarDet();
-    $('dDet').showModal();
+    $('dDet').scrollTop = 0;
+    if (!$('dDet').open) $('dDet').showModal();
   }
   function pintarDet() {
     const p = byId(detId); if (!p) return;
@@ -361,7 +368,16 @@
   }
   $('detMenos').addEventListener('click', () => { detN = Math.max(1, detN - 1); pintarDet(); });
   $('detMas').addEventListener('click', () => { detN = Math.min(99, detN + 1); pintarDet(); });
-  $('detAdd').addEventListener('click', () => { const p = byId(detId); if (!p || !p.disponible) return; cart[p.id] = (cart[p.id] || 0) + detN; updateCart(); $('dDet').close(); toast(`${p.nombre} agregado`); rebote(); });
+  // El panel del producto sale por un lado y se va por el mismo lado
+  function cerrarDet() {
+    const d = $('dDet'); if (!d.open || d.classList.contains('saliendo')) return;
+    if (quieto) { d.close(); return; }
+    d.classList.add('saliendo');
+    setTimeout(() => { d.classList.remove('saliendo'); d.close(); }, 210);
+  }
+  $('dDet').addEventListener('cancel', e => { e.preventDefault(); cerrarDet(); });
+  $('dDet').addEventListener('click', e => { if (e.target === $('dDet') || e.target.closest('[data-cerrar]')) cerrarDet(); });
+  $('detAdd').addEventListener('click', () => { const p = byId(detId); if (!p || !p.disponible) return; cart[p.id] = (cart[p.id] || 0) + detN; updateCart(); cerrarDet(); toast(`${p.nombre} agregado`); rebote(); });
 
   // ---- eventos ----
   document.addEventListener('click', e => {
@@ -398,7 +414,7 @@
     if (v && e.target.closest('#oferta')) abrirDetalle(v.dataset.ver);
   });
   $('barra').addEventListener('click', () => { buildLink(); $('dPed').showModal(); });
-  document.querySelectorAll('[data-cerrar]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+  document.querySelectorAll('[data-cerrar]').forEach(b => { if (!b.closest('#dDet')) b.addEventListener('click', () => b.closest('dialog').close()); });
   document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
   $('pedido').addEventListener('input', buildLink);
   $('pedido').addEventListener('submit', e => e.preventDefault());
