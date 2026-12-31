@@ -33,3 +33,7 @@ La lista original está en `tools/productos.js`. Para regenerar `data/menu.json`
 
 - Las fotos de productos vienen de [Pexels](https://www.pexels.com/es-es/), de uso libre incluso comercial. Desde el panel se pueden cambiar por fotos propias cuando quieran.
 - Las capas de la hamburguesa triple y del club house (`img/capas/`) se recortaron de los afiches de Tino. La sección aparece si existen productos con esos nombres exactos.
+
+## Caché del navegador
+
+Los archivos `js/` y `css/` se cargan con `?v=AAAAMMDD` en `index.html` y `admin.html`. Al publicar cambios de código (o al poner las claves de Supabase en `js/config.js`), sube ese número para que los clientes no se queden con la versión vieja.

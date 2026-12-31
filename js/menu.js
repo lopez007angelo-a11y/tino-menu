@@ -150,7 +150,7 @@
           // Cada imagen trae PAD_CAPA px extra arriba y abajo que se desvanecen: así no se ve una línea en el corte cuando las capas flotan.
           const t0 = y0 - PAD_CAPA, alto = y1 - y0 + 2 * PAD_CAPA;
           const centro = (y0 + y1) / 2 / e.h, arm = ((.5 - centro) * e.k * e.h / alto * 100).toFixed(1);
-          return `<div class="capa" style="top:${(t0 / e.h * 100).toFixed(3)}%;height:${(alto / e.h * 100).toFixed(3)}%;z-index:${n - i};--arm:${arm}%;--dd:${(n - 1 - i) * 110}ms;--fd:${(i * -.42).toFixed(2)}s"><img src="img/capas/${e.img}-${i + 1}.webp" alt=""></div>`;
+          return `<div class="capa" style="top:${(t0 / e.h * 100).toFixed(3)}%;height:${(alto / e.h * 100).toFixed(3)}%;z-index:${n - i};--arm:${arm}%;--dd:${(n - 1 - i) * 110}ms;--fd:${(i * -.42).toFixed(2)}s"><img src="img/capas/${e.img}-${i + 1}.webp?v=2" alt=""></div>`;
         }).join('')}</div>
         ${e.capas.map(([y0, y1, t, lado]) => t ? `<div class="etq ${lado}" style="top:${((y0 + y1) / 2 / e.h * 100).toFixed(2)}%;--ed:${k++ * 140}ms"><span>${esc(t)}</span><svg viewBox="0 0 40 18" aria-hidden="true"><path d="M2 3c12-1 25 2 34 11M36 14l-8-1.5M36 14l-1.5-8"/></svg></div>` : '').join('')}
       </div>
